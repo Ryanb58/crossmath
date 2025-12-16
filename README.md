@@ -4,7 +4,7 @@ A logic-based math puzzle game that blends numerical strategy with crossword puz
 
 ## Status
 
-**In Development** - Planning phase complete, implementation pending
+**Beta** - Core game implementation complete, playable build available
 
 ## What is Cross Math?
 
@@ -82,14 +82,17 @@ The numbers at intersections (where strips cross) must work for BOTH their horiz
 crossmath/
 ├── src/
 │   ├── main.ts              # Entry point
-│   ├── game/                # Core game logic
-│   ├── engine/              # Puzzle generation & validation
-│   ├── ui/                  # Rendering, drag-drop, animations
+│   ├── GameController.ts    # Main game controller
+│   ├── game/                # Core game logic (Puzzle, Equation)
+│   ├── ui/                  # Renderers (Grid, Pool, Header, ActionBar, DragDrop)
 │   ├── state/               # State management & saves
+│   ├── data/                # Sample puzzles
+│   ├── styles/              # CSS files (main, grid, pool, header)
 │   └── types/               # TypeScript interfaces
-├── styles/                  # CSS files (including themes)
-├── assets/                  # Icons, sounds
-├── puzzles/                 # Pre-designed puzzle sets
+├── public/
+│   ├── manifest.json        # PWA manifest
+│   ├── sw.js                # Service worker
+│   └── icons/               # App icons (README inside)
 └── docs/                    # Design documentation
 ```
 
