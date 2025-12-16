@@ -1,6 +1,6 @@
 # Cross Math
 
-A logic-based math puzzle game that blends numerical strategy with crossword puzzle structure. Drag numbers into a grid where every row and column must form a valid equation.
+A logic-based math puzzle game that blends numerical strategy with crossword puzzle structure. Drag numbers into intersecting equation strips where every equation must evaluate correctly.
 
 ## Status
 
@@ -8,63 +8,71 @@ A logic-based math puzzle game that blends numerical strategy with crossword puz
 
 ## What is Cross Math?
 
-Cross Math presents you with a grid of math equations. Operators are already placed—your job is to drag the right numbers into the empty cells so that:
+Cross Math presents you with a crossword-style grid of math equations. Operators and some numbers are already placed—your job is to drag the remaining numbers from a pool into the empty cells so that:
 
-- Every **row** evaluates to its target result
-- Every **column** evaluates to its target result
-- Numbers at **intersections** must satisfy both equations
+- Every **horizontal equation** evaluates to its result
+- Every **vertical equation** evaluates to its result
+- Numbers at **intersections** must satisfy both equations they belong to
 
-### Example (3×3 Grid)
+### Example Layout
 
 ```
-┌─────┬───┬─────┬───┬─────┬───┬─────┐
-│  ?  │ + │  ?  │ − │  ?  │ = │  8  │
-├─────┼───┼─────┼───┼─────┼───┼─────┤
-│  +  │   │  ×  │   │  −  │   │     │
-├─────┼───┼─────┼───┼─────┼───┼─────┤
-│  ?  │ − │  ?  │ + │  ?  │ = │  6  │
-├─────┼───┼─────┼───┼─────┼───┼─────┤
-│  ×  │   │  +  │   │  ×  │   │     │
-├─────┼───┼─────┼───┼─────┼───┼─────┤
-│  ?  │ + │  ?  │ − │  ?  │ = │  4  │
-├─────┼───┼─────┼───┼─────┼───┼─────┤
-│  =  │   │  =  │   │  =  │   │     │
-├─────┼───┼─────┼───┼─────┼───┼─────┤
-│ 12  │   │ 10  │   │  6  │   │     │
-└─────┴───┴─────┴───┴─────┴───┴─────┘
+    ┌───┬───┬───┬───┐         ┌───┬───┬───┬───┐
+    │ 3 │ + │ ? │ = │ 14      │ 5 │ + │10 │ = │ ?
+    └───┴───┴───┴───┘         └───┴───┴───┴───┘
+    ┌───┐                             ┌───┐
+    │ + │                             │ + │
+    ├───┤                             ├───┤
+    │ 1 │                             │ ? │
+    ├───┤                             ├───┤
+┌───┼───┼───┬───┬───┐                 │ = │
+│ ? │ × │ 4 │ = │ ? │             ┌───┼───┼───┬───┐
+└───┴───┴───┴───┴───┘             │ ? │ × │ ? │ = │45
+                                  └───┴───┴───┴───┘
 
-Available numbers: [1, 2, 3, 4, 5, 6, 7, 8, 9]
-Drag them into the ? cells!
+Number Pool: [4, 16, 3, 9, 4, 4, 20, 1, 5, 15, 3, 9, 2, 5, ...]
 ```
+
+The numbers at intersections (where strips cross) must work for BOTH their horizontal AND vertical equations.
 
 ## How to Play
 
-1. **Review the grid** — See the operators and target results
+1. **Review the grid** — See the equation strips, operators, and target results
 2. **Drag numbers** — From the pool into empty cells
-3. **Check intersections** — Each number must work for both its row AND column
+3. **Check intersections** — Each number at a crossing must work for both equations
 4. **Complete the puzzle** — All equations must equal their targets
 
 ## Features
 
+- **Crossword-Style Layout** — Intersecting equation strips, not a dense grid
 - **Drag-and-Drop Interface** — Intuitive touch and mouse controls
 - **Mobile-First Design** — Optimized for phone screens
 - **Offline Mode (PWA)** — Enable once, play anywhere
 - **Save System** — Auto-save with export/import support
-- **Difficulty Scaling** — Easy (3×3, +/−) to Expert (5×5, all operators)
-- **Progressive Hints** — Guidance without spoiling the solution
-- **Polished UX** — Smooth animations, gentle feedback
+- **Difficulty Scaling** — Easy to Expert with increasing complexity
+- **Light/Dark Theme** — Comfortable play in any lighting
+- **Accessibility** — Large font option, division sign preferences
 
 ## Game Tips
 
-- **Start with what you know** — Find cells where only one number can work
+- **Start with what you know** — Find equations where only one number can work
 - **Use process of elimination** — If a number doesn't fit, try another
-- **Check intersections** — A number must satisfy both row AND column
+- **Check intersections** — A number must satisfy both crossing equations
 - **Undo freely** — No penalty for experimenting
+
+## Difficulty Levels
+
+| Level | Equations | Operators | Intersections |
+|-------|-----------|-----------|---------------|
+| Easy | 4-6 | + − | 2-4 |
+| Medium | 6-10 | + − × | 4-8 |
+| Hard | 8-12 | + − × ÷ | 6-12 |
+| Expert | 10-16 | All | 10+ |
 
 ## Technology Stack
 
 - **Framework**: Vanilla TypeScript + Vite
-- **Styling**: CSS with Custom Properties
+- **Styling**: CSS with Custom Properties (theming)
 - **State**: Custom lightweight store
 - **Offline**: Service Worker + Web App Manifest (PWA)
 
@@ -79,20 +87,11 @@ crossmath/
 │   ├── ui/                  # Rendering, drag-drop, animations
 │   ├── state/               # State management & saves
 │   └── types/               # TypeScript interfaces
-├── styles/                  # CSS files
+├── styles/                  # CSS files (including themes)
 ├── assets/                  # Icons, sounds
 ├── puzzles/                 # Pre-designed puzzle sets
 └── docs/                    # Design documentation
 ```
-
-## Difficulty Levels
-
-| Level | Grid | Operators | Pool |
-|-------|------|-----------|------|
-| Easy | 3×3 | + − | Exact numbers needed |
-| Medium | 3×3, 4×4 | + − × | 1-2 extra numbers |
-| Hard | 4×4 | + − × ÷ | May have duplicates |
-| Expert | 5×5 | All | Constrained pool |
 
 ## Documentation
 
@@ -125,11 +124,12 @@ npm test
 
 ## Design Principles
 
-1. **Drag-and-drop first** — The core interaction feels physical and satisfying
-2. **Clarity over decoration** — Every element serves the puzzle
-3. **Gentle feedback** — Never punish the player harshly
-4. **Mobile-first** — Design for touch, adapt to desktop
-5. **Educational** — Reinforce arithmetic through play
+1. **Crossword-style layout** — Intersecting equation strips create the challenge
+2. **Drag-and-drop first** — Core interaction feels physical and satisfying
+3. **Clarity over decoration** — Every element serves the puzzle
+4. **Gentle feedback** — Never punish the player harshly
+5. **Mobile-first** — Design for touch, adapt to desktop
+6. **Accessible** — Theme, font size, and symbol options
 
 ## License
 

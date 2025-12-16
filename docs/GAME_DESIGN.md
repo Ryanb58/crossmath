@@ -2,169 +2,175 @@
 
 ## Game Overview
 
-Cross Math is an educational puzzle game that blends numerical strategy with crossword puzzle structure. Players drag numbers from a pool into empty grid spaces, ensuring all horizontal and vertical math equations evaluate correctly.
+Cross Math is an educational puzzle game that blends numerical strategy with crossword puzzle structure. Players drag numbers from a pool into empty cells within intersecting equation strips, ensuring all equations evaluate correctly.
 
-**Key Insight**: The puzzle challenge comes from numbers at intersections—each number must satisfy BOTH its row AND column equation simultaneously.
+**Key Insight**: The puzzle uses a **crossword-style layout** where horizontal and vertical equation strips intersect at shared number cells. Each shared cell must satisfy both its horizontal AND vertical equation.
 
 ---
 
 ## Core Mechanics
 
-### The Grid
+### The Grid - Crossword Style
 
-The puzzle grid consists of:
-- **Number cells** - Empty spaces where players drag numbers
-- **Operator cells** - Pre-filled with +, −, ×, ÷ (fixed, not player-controlled)
-- **Equals signs** - Fixed position, separates equation from result
-- **Result cells** - Target values for each row/column (fixed)
+Unlike a dense NxN grid, Cross Math uses **equation strips** that intersect:
 
-### Grid Structure Example (3×3 numbers)
+- **Horizontal strips**: Read left-to-right as equations
+- **Vertical strips**: Read top-to-bottom as equations
+- **Intersection cells**: Where strips cross, the number must work for both equations
+- **Empty space**: Areas between strips have no cells (not part of the puzzle)
 
+### Equation Format
+
+Each strip follows the pattern:
 ```
-┌─────┬───┬─────┬───┬─────┬───┬─────┐
-│  ?  │ + │  ?  │ − │  ?  │ = │  8  │  ← Row 1 equation
-├─────┼───┼─────┼───┼─────┼───┼─────┤
-│  +  │   │  ×  │   │  −  │   │     │  ← Column operators
-├─────┼───┼─────┼───┼─────┼───┼─────┤
-│  ?  │ − │  ?  │ + │  ?  │ = │  6  │  ← Row 2 equation
-├─────┼───┼─────┼───┼─────┼───┼─────┤
-│  ×  │   │  +  │   │  ×  │   │     │  ← Column operators
-├─────┼───┼─────┼───┼─────┼───┼─────┤
-│  ?  │ + │  ?  │ − │  ?  │ = │  4  │  ← Row 3 equation
-├─────┼───┼─────┼───┼─────┼───┼─────┤
-│  =  │   │  =  │   │  =  │   │     │
-├─────┼───┼─────┼───┼─────┼───┼─────┤
-│ 12  │   │ 10  │   │  6  │   │     │  ← Column results
-└─────┴───┴─────┴───┴─────┴───┴─────┘
-
-? = Empty cells for player to fill
+[NUM] [OP] [NUM] = [RESULT]        (2 numbers)
+[NUM] [OP] [NUM] [OP] [NUM] = [RESULT]  (3 numbers)
 ```
 
-**The Challenge**: Each `?` cell is part of TWO equations. Finding numbers that work for both is the puzzle.
+### Example Layout (Medium Difficulty)
+
+```
+        ┌───┬───┬───┬───┐           ┌───┬───┬───┬───┬───┐
+        │ ? │ - │ 1 │ = │           │ ? │ + │ 4 │ = │   │
+        └───┴───┴───┴───┘           └───┴───┴───┴───┴───┘
+        ┌───┐                               ┌───┐
+        │ + │                               │ - │
+        ├───┤                               ├───┤
+        │ 3 │                               │ ? │
+        ├───┤       ┌───┬───┬───┐           ├───┤
+        │ = │       │ ? │ - │ ? │           │ = │
+┌───┬───┼───┼───┬───┼───┤   ├───┼───┬───┬───┼───┼───┬───┐
+│ 9 │ + │ ? │ = │18 │   │ = │   │ ? │ - │ ? │ = │   │   │
+└───┴───┴───┴───┴───┘   └───┘   └───┴───┴───┴───┘   └───┘
+            ┌───┐                       ┌───┐
+            │ + │                       │ = │
+            ├───┤                       ├───┤
+            │ ? │                       │ + │
+            ├───┤                       ├───┤
+        ┌───┼───┼───┬───┐               │ ? │
+        │ 6 │   │ × │ 2 │               ├───┤
+        └───┴───┴───┴───┘               │ = │
+                │ = │               ┌───┼───┼───┬───┐
+                ├───┤               │10 │ + │ ? │ = │
+                │ + │               └───┴───┴───┴───┘
+            ┌───┼───┼───┬───┐
+            │ ? │   │ = │13 │
+            └───┴───┴───┴───┘
+
+Number Pool: [10, 8, 7, 4, 3, 1, 3, 4, 8, 6, 9, 2, 2, 8, 2, 2, 7, 4, 13, 1, 5, 4]
+```
+
+**The Challenge**: Numbers at intersections must satisfy BOTH their horizontal and vertical equations.
 
 ---
 
-## How to Play
+## Cell Types
 
-### Step 1: Review the Grid
-- See the operators already placed in the grid
-- Note the target results for each row and column
-- Review the available numbers in your number pool
-
-### Step 2: Drag Numbers into Place
-- **Primary interaction**: Drag and drop numbers from the pool to empty cells
-- **Alternative**: Tap a number, then tap an empty cell
-- Numbers can be moved between cells or back to the pool
-
-### Step 3: Check Intersections
-- Each number you place affects TWO equations (row + column)
-- If numbers don't work at intersections, try different arrangements
-- Process of elimination helps narrow down possibilities
-
-### Step 4: Complete the Grid
-- All rows must evaluate to their target
-- All columns must evaluate to their target
-- Puzzle is solved when every equation is correct
+| Type | Visual | Behavior |
+|------|--------|----------|
+| **Empty number** | Yellow/tan, empty | Drop target for numbers |
+| **Given number** | Yellow/tan with number | Pre-filled, not draggable |
+| **Operator** | Yellow/tan with +, -, ×, ÷ | Fixed, displays operator |
+| **Equals** | Yellow/tan with = | Fixed, marks equation end |
+| **Result** | Yellow/tan with number | Fixed, shows target value |
+| **Unused** | Dark/empty or not rendered | Not part of puzzle |
 
 ---
 
 ## Number Pool System
 
-Players work with a **finite pool** of numbers:
+Players work with a **finite pool** of numbers displayed below the grid:
 
-### Pool Display (Mobile)
+### Pool Display
 ```
-┌─────────────────────────────────┐
-│  Available Numbers:             │
-│  ┌───┬───┬───┬───┬───┬───┬───┐  │
-│  │ 2 │ 3 │ 4 │ 5 │ 6 │ 7 │ 8 │  │
-│  └───┴───┴───┴───┴───┴───┴───┘  │
-│  ┌───┬───┐                      │
-│  │ 9 │ 1 │                      │
-│  └───┴───┘                      │
-└─────────────────────────────────┘
+┌────────────────────────────────────────┐
+│  ┌────┬────┬────┬────┬────┬────┬────┐  │
+│  │  4 │ 16 │  3 │  9 │  4 │  4 │ 20 │  │
+│  └────┴────┴────┴────┴────┴────┴────┘  │
+│  ┌────┬────┬────┬────┬────┬────┬────┐  │
+│  │  1 │  5 │ 15 │  3 │  9 │  2 │  5 │  │
+│  └────┴────┴────┴────┴────┴────┴────┘  │
+│  ┌────┬────┬────┬────┬────┐            │
+│  │  4 │  1 │ 11 │  1 │ 15 │            │
+│  └────┴────┴────┴────┴────┘            │
+└────────────────────────────────────────┘
 ```
 
-### Pool Rules by Difficulty
+### Pool Rules
 
-| Difficulty | Pool Type | Description |
-|------------|-----------|-------------|
-| Easy | Exact fit | Pool has exactly the numbers needed |
-| Medium | Slight surplus | 1-2 extra numbers as red herrings |
-| Hard | Duplicates allowed | Same number can appear multiple times in pool |
-| Expert | Constrained | Limited pool, must deduce correct usage |
+- Pool contains exactly the numbers needed to complete the puzzle
+- Numbers can appear multiple times (duplicates allowed)
+- Each number in the pool can only be used once
+- When placed on grid, number is removed from pool
+- Dragging back to pool returns the number
 
 ---
 
 ## Difficulty Scaling
 
-### Easy (Tutorial / Casual)
+### Easy
 
 | Parameter | Value |
 |-----------|-------|
-| Grid size | 3×3 numbers (7×7 visual) |
+| Equation count | 4-6 equations |
+| Numbers per equation | 2-3 |
 | Operators | + and − only |
-| Numbers | 1-9, single digit |
-| Evaluation | Left-to-right |
-| Pool | Exact numbers needed |
-| Feedback | Real-time validation (green/red glow) |
-| Pre-filled | 2-3 numbers given as starting hints |
+| Number range | 1-20 |
+| Intersections | 2-4 shared cells |
+| Given numbers | 30-50% pre-filled |
 
-**Design Goal**: Learn drag mechanics, understand intersection concept
+**Design Goal**: Learn mechanics, feel successful quickly
 
 ---
 
-### Medium (Standard Play)
+### Medium
 
 | Parameter | Value |
 |-----------|-------|
-| Grid size | 3×3 or 4×4 numbers |
+| Equation count | 6-10 equations |
+| Numbers per equation | 2-3 |
 | Operators | +, −, × |
-| Numbers | 1-12 |
-| Evaluation | Left-to-right |
-| Pool | 1-2 extra numbers |
-| Feedback | Validation on row/column completion |
-| Pre-filled | 0-1 numbers given |
+| Number range | 1-50 |
+| Intersections | 4-8 shared cells |
+| Given numbers | 20-30% pre-filled |
 
-**Design Goal**: Require trial and error, satisfying "aha" moments
+**Design Goal**: Require thought, satisfying "aha" moments
 
 ---
 
-### Hard (Challenge)
+### Hard
 
 | Parameter | Value |
 |-----------|-------|
-| Grid size | 4×4 numbers |
+| Equation count | 8-12 equations |
+| Numbers per equation | 2-3 |
 | Operators | +, −, ×, ÷ |
-| Numbers | 1-15 |
-| Evaluation | Left-to-right OR standard precedence (labeled) |
-| Pool | May include duplicates |
-| Feedback | Check button only (no auto-validation) |
-| Pre-filled | None |
+| Number range | 1-100 |
+| Intersections | 6-12 shared cells |
+| Given numbers | 10-20% pre-filled |
 
 **Design Goal**: Require planning and deduction
 
 ---
 
-### Expert (Puzzle Enthusiasts)
+### Expert
 
 | Parameter | Value |
 |-----------|-------|
-| Grid size | 5×5 numbers |
+| Equation count | 10-16 equations |
+| Numbers per equation | 2-4 |
 | Operators | All |
-| Numbers | Varied, including larger numbers |
-| Evaluation | Standard math precedence |
-| Pool | Constrained with duplicates |
-| Feedback | Check button only |
-| Pre-filled | None |
+| Number range | 1-100+ |
+| Intersections | 10+ shared cells |
+| Given numbers | 5-15% pre-filled |
 
 **Design Goal**: Feel like a logic master when solved
 
 ---
 
-## Evaluation Modes
+## Evaluation Mode
 
-### Left-to-Right (Default for Easy/Medium)
+All equations evaluate **left-to-right** (no operator precedence):
 
 ```
 3 + 2 × 4 = ?
@@ -173,20 +179,7 @@ Step 2: 5 × 4 = 20
 Answer: 20
 ```
 
-More intuitive—operations happen in reading order.
-
-### Standard Precedence (Hard/Expert option)
-
-```
-3 + 2 × 4 = ?
-Step 1: 2 × 4 = 8 (multiplication first)
-Step 2: 3 + 8 = 11
-Answer: 11
-```
-
-Uses PEMDAS/BODMAS rules.
-
-**UI Indicator**: Badge clearly shows "Left→Right" or "PEMDAS" for each puzzle.
+This makes the math more intuitive and accessible.
 
 ---
 
@@ -195,54 +188,88 @@ Uses PEMDAS/BODMAS rules.
 ### Mobile Layout (Primary)
 
 ```
+┌─────────────────────────────────────────┐
+│  ←  ↻      Stage 9    Score 1070   ⚙️   │
+├─────────────────────────────────────────┤
+│  Medium                          ♥️ ♥️   │
+├─────────────────────────────────────────┤
+│                                         │
+│                                         │
+│         CROSSWORD-STYLE GRID            │
+│         (equation strips that           │
+│          intersect)                     │
+│                                         │
+│                                         │
+├─────────────────────────────────────────┤
+│   ┌────┬────┬────┬────┬────┬────┬────┐  │
+│   │  4 │ 16 │  3 │  9 │  4 │  4 │ 20 │  │
+│   └────┴────┴────┴────┴────┴────┴────┘  │
+│   ┌────┬────┬────┬────┬────┬────┬────┐  │
+│   │  1 │  5 │ 15 │  3 │  9 │  2 │  5 │  │
+│   └────┴────┴────┴────┴────┴────┴────┘  │
+│   ┌────┬────┬────┬────┬────┐            │
+│   │  4 │  1 │ 11 │  1 │ 15 │            │
+│   └────┴────┴────┴────┴────┘            │
+├─────────────────────────────────────────┤
+│   [📊]  [↩️]                       [💡×3] │
+└─────────────────────────────────────────┘
+```
+
+### Header Elements
+
+| Element | Position | Function |
+|---------|----------|----------|
+| Back arrow (←) | Top left | Return to level select |
+| Refresh (↻) | Top left | Restart puzzle |
+| Stage/Level | Top center | Current level number |
+| Score | Top center | Points accumulated |
+| Theme button | Top right | Color/accessibility settings |
+| Settings (⚙️) | Top right | Game settings |
+
+### Grid Area
+
+- Difficulty label (e.g., "Medium") top-left of grid
+- Lives/hearts (optional) top-right of grid
+- Crossword-style equation strips
+- Yellow/tan cells for active elements
+- Dark/empty space between strips
+
+### Number Pool Area
+
+- Numbers displayed in rows
+- Green text on light background (or themed)
+- Numbers disappear when placed, reappear when removed
+
+### Action Bar
+
+| Element | Position | Function |
+|---------|----------|----------|
+| Sort (📊) | Bottom left | Sort number pool |
+| Undo (↩️) | Bottom left | Undo last move |
+| Hint (💡) | Bottom right | Get a hint, shows count |
+
+---
+
+## Settings Panel
+
+```
 ┌─────────────────────────────────┐
-│  Cross Math          Level 12   │
-│  ☰                    ★★★☆☆     │
+│            Theme                │
+│     ○ Light      ● Dark         │
 ├─────────────────────────────────┤
-│                                 │
-│   ┌───────────────────────┐     │
-│   │                       │     │
-│   │                       │     │
-│   │     PUZZLE GRID       │     │
-│   │                       │     │
-│   │                       │     │
-│   └───────────────────────┘     │
-│                                 │
+│          Large Font             │
+│     ○ Normal    ● Large         │
 ├─────────────────────────────────┤
-│   Available Numbers:            │
-│   ┌───┬───┬───┬───┬───┐         │
-│   │ 2 │ 4 │ 5 │ 7 │ 9 │         │
-│   └───┴───┴───┴───┴───┘         │
-│   ┌───┬───┬───┬───┐             │
-│   │ 1 │ 3 │ 6 │ 8 │             │
-│   └───┴───┴───┴───┘             │
-├─────────────────────────────────┤
-│  [↩ Undo]  [💡 Hint]  [✓ Check] │
+│        Division sign            │
+│    ○ ÷     ● /     ○ :          │
 └─────────────────────────────────┘
 ```
 
-### Tablet/Desktop Layout
+### Settings Options
 
-```
-┌────────────────────────────────────────────────┐
-│     Cross Math                    Level 12     │
-│     ☰                              ★★★☆☆       │
-├─────────────────────────┬──────────────────────┤
-│                         │                      │
-│                         │   Available:         │
-│                         │   ┌───┬───┬───┐      │
-│     PUZZLE GRID         │   │ 2 │ 4 │ 5 │      │
-│     (larger)            │   ├───┼───┼───┤      │
-│                         │   │ 7 │ 9 │ 1 │      │
-│                         │   ├───┼───┼───┤      │
-│                         │   │ 3 │ 6 │ 8 │      │
-│                         │   └───┴───┴───┘      │
-│                         │                      │
-│                         │   [↩ Undo]           │
-│                         │   [💡 Hint]          │
-│                         │   [✓ Check]          │
-└─────────────────────────┴──────────────────────┘
-```
+- **Theme**: Light mode / Dark mode
+- **Large Font**: Normal / Large (accessibility)
+- **Division sign**: ÷ (traditional), / (slash), : (ratio style)
 
 ---
 
@@ -252,14 +279,14 @@ Uses PEMDAS/BODMAS rules.
 
 1. **Touch/click** a number in the pool
 2. **Drag** it over the grid
-3. **Drop** on an empty cell
+3. **Drop** on an empty number cell
 4. Number animates into place with a satisfying snap
 
 ### Moving Numbers
 
 - **Drag from cell to cell**: Move a placed number
 - **Drag to pool area**: Return number to available pool
-- **Drag over occupied cell**: Numbers swap positions
+- **Drag over occupied cell**: Swap positions (both numbers exchange)
 
 ### Alternative: Tap-Tap
 
@@ -267,18 +294,6 @@ For accessibility and preference:
 1. Tap a number in pool (highlights)
 2. Tap an empty cell (number moves there)
 3. Tap same number again to deselect
-
-### Keyboard Support (Desktop)
-
-| Key | Action |
-|-----|--------|
-| 1-9 | Select number from pool |
-| Arrow keys | Navigate grid cells |
-| Enter/Space | Place selected number |
-| Backspace | Return cell's number to pool |
-| U / Ctrl+Z | Undo last move |
-| H | Request hint |
-| C | Check solution |
 
 ---
 
@@ -288,72 +303,70 @@ For accessibility and preference:
 
 | State | Visual |
 |-------|--------|
-| Empty | Dashed border, subtle background |
-| Filled | Solid border, number displayed |
-| Dragging over | Glow/highlight, magnetic pull effect |
-| Correct (equation complete) | Soft green glow on row/column |
-| Incorrect | Gentle red tint (only on Check) |
-| Locked/Given | Slightly different background, non-draggable |
+| Empty | Yellow/tan background, no content |
+| Filled | Yellow/tan background with number |
+| Dragging over | Highlight/glow effect |
+| Correct equation | Subtle green tint (optional) |
+| Incorrect | Red tint on Check (if implemented) |
+| Given/Locked | Same as filled, not draggable |
 
-### Animations
+### Color Scheme
 
-**Number Placement**
-```css
-.cell-place {
-  animation: snap-in 200ms ease-out;
-}
-@keyframes snap-in {
-  0% { transform: scale(1.2); }
-  60% { transform: scale(0.95); }
-  100% { transform: scale(1); }
-}
-```
+**Light Theme:**
+- Active cells: `#F5E6C8` (warm tan/yellow)
+- Cell border: `#333333`
+- Text: `#333333`
+- Pool numbers: `#2E7D32` (green)
+- Pool background: `#E8F5E9` (light green tint)
+- Background: `#F5F5F5`
 
-**Equation Correct**
-```css
-.equation-valid {
-  animation: success-pulse 500ms ease-in-out;
-}
-@keyframes success-pulse {
-  0%, 100% { background: transparent; }
-  50% { background: rgba(76, 175, 80, 0.15); }
-}
-```
+**Dark Theme:**
+- Active cells: `#D4A84B` (golden yellow)
+- Unused cells: `#4A4A4A` (dark gray)
+- Cell border: `#333333`
+- Text: `#333333` (on yellow cells)
+- Pool numbers: `#4CAF50` (green)
+- Pool background: `#2D2D2D`
+- Background: `#1A1A2E`
 
-**Puzzle Complete**
-```css
-.puzzle-complete .cell {
-  animation: celebrate 600ms ease-out;
-  animation-delay: calc(var(--cell-index) * 50ms);
-}
-```
+---
+
+## Scoring System (Optional)
+
+Based on reference screenshots:
+
+- **Base points** for completing puzzle
+- **Time bonus** for faster completion
+- **Hint penalty** for using hints
+- **Stage progression** unlocks new levels
+
+---
+
+## Lives System (Optional)
+
+Some modes may include lives:
+- Start with 2-3 lives (hearts)
+- Lose a life on incorrect submission
+- Lose all lives = restart or use continues
+- Lives regenerate over time or via ads/purchase
 
 ---
 
 ## Hint System
 
-### Philosophy
-Hints guide without giving answers. They teach the player to think about the puzzle differently.
+### Hint Display
+- Lightbulb icon with count (e.g., "×3", "×66")
+- Tap to use a hint
 
-### Hint Levels
+### Hint Behavior (Progressive)
+1. **First hint**: Highlight a cell that needs attention
+2. **Second hint**: Show possible numbers for a cell
+3. **Third hint**: Reveal the correct number
 
-**Hint 1 - Direction** (Free first hint per puzzle)
-> "Focus on column 2 — something doesn't add up there."
-
-**Hint 2 - Elimination**
-> "The number 7 can't go in the top-left cell."
-
-**Hint 3 - Narrowing**
-> "The middle cell needs a number between 4 and 6."
-
-**Hint 4 - Reveal** (Last resort)
-> "The correct number is 5."
-
-### Hint Cost
-
-- First hint: Free
-- Subsequent hints: Reduce puzzle score/stars
-- No penalty for Easy difficulty
+### Hint Economy
+- Start with limited hints (3 typical)
+- Earn more by completing puzzles
+- Purchase additional hints (optional monetization)
 
 ---
 
@@ -362,24 +375,17 @@ Hints guide without giving answers. They teach the player to think about the puz
 ### Level Structure
 
 ```
-Easy:      Levels 1-15    (Learn mechanics)
-Medium:    Levels 16-40   (Build skills)
-Hard:      Levels 41-70   (Challenge)
-Expert:    Levels 71+     (Mastery)
+Easy:      Levels 1-20    (Learn mechanics)
+Medium:    Levels 21-60   (Build skills)
+Hard:      Levels 61-100  (Challenge)
+Expert:    Levels 101+    (Mastery)
 ```
 
 ### Unlocking
 
-- Complete any level to unlock the next
-- Can skip ahead after completing 3 in a tier
-- All Easy levels unlocked from start
-
-### Daily Puzzle
-
-- One new puzzle daily
-- Rotates through difficulties
-- Streak tracking (days played in a row)
-- Shareable results (like Wordle)
+- Complete levels sequentially
+- Score thresholds unlock bonus content
+- Daily puzzle for streak tracking
 
 ---
 
@@ -400,32 +406,21 @@ All sounds disabled by default. Respects device mute.
 ## Accessibility
 
 ### Visual
-- High contrast mode
-- Colorblind-safe colors (not just red/green)
-- Scalable text and grid
-- Reduced motion option
+- High contrast mode (dark theme)
+- Colorblind-safe colors
+- Large font option
+- Division sign preferences (÷ / :)
 
 ### Motor
 - Large touch targets (minimum 44×44px)
 - Tap-tap alternative to drag
-- No time pressure
-- Generous drop zones
+- No time pressure (in standard mode)
+- Undo always available
 
 ### Cognitive
 - Clear visual hierarchy
 - Consistent interaction patterns
-- Optional simplified number display
 - No distracting background elements
-
----
-
-## Game Tips (Show to Players)
-
-1. **Start with what you know** — Find cells where only one number works
-2. **Use process of elimination** — If a number doesn't fit, try another
-3. **Check intersections** — A number must work for both its row AND column
-4. **Work from constraints** — Rows/columns with more filled cells are easier
-5. **Undo freely** — There's no penalty for experimenting
 
 ---
 
@@ -450,8 +445,9 @@ All sounds disabled by default. Respects device mute.
 
 ## Design Principles Summary
 
-1. **Drag-and-drop first** — The core interaction should feel physical and satisfying
-2. **Clarity over decoration** — Every element serves the puzzle
-3. **Gentle feedback** — Never punish the player harshly
-4. **Mobile-first** — Design for touch, adapt to desktop
-5. **Educational** — Reinforce arithmetic through play
+1. **Crossword-style layout** — Intersecting equation strips, not dense grid
+2. **Drag-and-drop first** — Core interaction feels physical and satisfying
+3. **Clarity over decoration** — Every element serves the puzzle
+4. **Gentle feedback** — Never punish the player harshly
+5. **Mobile-first** — Design for touch, adapt to desktop
+6. **Accessible** — Theme, font size, and symbol options

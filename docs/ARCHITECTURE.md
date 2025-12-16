@@ -15,8 +15,8 @@
 
 **Rationale:**
 - Native CSS animations perform better than JS-based
-- CSS Grid perfect for the puzzle grid layout
-- Custom properties enable easy theming
+- CSS Grid for puzzle layout
+- Custom properties enable easy theming (light/dark)
 - No CSS-in-JS overhead
 
 ### State Management: **Simple custom store pattern**
@@ -46,19 +46,20 @@ crossmath/
 │   ├── main.ts              # Entry point
 │   ├── game/
 │   │   ├── Game.ts          # Main game controller
-│   │   ├── Grid.ts          # Grid logic and rendering
-│   │   ├── Cell.ts          # Cell types and behavior
-│   │   ├── Equation.ts      # Equation evaluation
-│   │   └── Puzzle.ts        # Puzzle definition and loading
+│   │   ├── Puzzle.ts        # Puzzle definition and loading
+│   │   ├── Equation.ts      # Equation strip logic
+│   │   └── Cell.ts          # Cell types and behavior
 │   ├── engine/
 │   │   ├── PuzzleGenerator.ts   # Generate valid puzzles
 │   │   ├── Validator.ts         # Check solutions
 │   │   └── Solver.ts            # For hint system
 │   ├── ui/
 │   │   ├── Renderer.ts      # DOM manipulation
+│   │   ├── GridRenderer.ts  # Crossword grid rendering
 │   │   ├── DragDrop.ts      # Drag and drop handling
 │   │   ├── Animations.ts    # Animation utilities
-│   │   └── NumberPool.ts    # Available numbers display
+│   │   ├── NumberPool.ts    # Available numbers display
+│   │   └── Settings.ts      # Settings panel
 │   ├── state/
 │   │   ├── Store.ts         # Game state management
 │   │   ├── SaveManager.ts   # LocalStorage + export/import
@@ -72,7 +73,9 @@ crossmath/
 ├── styles/
 │   ├── main.css
 │   ├── grid.css
+│   ├── pool.css
 │   ├── animations.css
+│   ├── themes.css           # Light/dark theme variables
 │   └── responsive.css
 ├── assets/
 │   ├── sounds/              # Optional sound files
@@ -91,59 +94,92 @@ crossmath/
 
 ### Puzzle Definition
 
+The puzzle is defined as a collection of **equation strips** that share certain cells:
+
 ```typescript
 interface Puzzle {
   id: string;
   difficulty: 'easy' | 'medium' | 'hard' | 'expert';
-  size: number;                           // Number grid dimension (3, 4, 5)
-  evaluationMode: 'left-to-right' | 'standard-precedence';
 
-  // The grid structure with operators pre-filled
-  grid: GridDefinition;
+  // Dimensions of the bounding grid (for rendering)
+  width: number;
+  height: number;
+
+  // All equation strips in the puzzle
+  equations: EquationStrip[];
 
   // Numbers the player must place
   numberPool: number[];
 
-  // The correct solution for validation
-  solution: number[][];
-
-  // Optional pre-filled numbers (hints)
-  givenNumbers?: { row: number; col: number; value: number }[];
+  // Cells that are pre-filled (given numbers)
+  givenCells: GivenCell[];
 
   metadata?: {
     author?: string;
-    par?: number;                         // Target move count
+    stage?: number;
   };
 }
 
-interface GridDefinition {
-  // Operators between number cells in rows
-  rowOperators: Operator[][];             // [row][operatorIndex]
-
-  // Operators between number cells in columns
-  colOperators: Operator[][];             // [col][operatorIndex]
-
-  // Target results for each row and column
-  rowResults: number[];
-  colResults: number[];
+interface EquationStrip {
+  id: string;
+  direction: 'horizontal' | 'vertical';
+  cells: EquationCell[];
+  result: number;
 }
-```
 
-### Cell Types
-
-```typescript
-type Operator = '+' | '-' | '×' | '÷';
-
-// Visual cell in the rendered grid
-type CellType = 'number' | 'operator' | 'equals' | 'result' | 'empty';
-
-interface VisualCell {
-  type: CellType;
+interface EquationCell {
+  // Position in the visual grid
   row: number;
   col: number;
-  value?: number | Operator;
-  isGiven?: boolean;                      // Pre-filled, not draggable
-  isDropTarget?: boolean;                 // Can receive dragged numbers
+
+  // What type of cell is this?
+  type: 'number' | 'operator' | 'equals' | 'result';
+
+  // For operators: the operator symbol
+  // For result: the target number
+  // For number: null (to be filled) or pre-filled value
+  value?: number | Operator | null;
+
+  // Is this cell shared with another equation?
+  isIntersection?: boolean;
+
+  // Reference to the other equation (if intersection)
+  intersectsWith?: string;
+}
+
+interface GivenCell {
+  row: number;
+  col: number;
+  value: number;
+}
+
+type Operator = '+' | '-' | '×' | '÷' | '/';
+```
+
+### Visual Grid
+
+The visual grid is a sparse 2D array—not all positions have cells:
+
+```typescript
+interface VisualGrid {
+  width: number;
+  height: number;
+  cells: Map<string, VisualCell>;  // key = "row,col"
+}
+
+interface VisualCell {
+  row: number;
+  col: number;
+  type: 'number' | 'operator' | 'equals' | 'result';
+  value: number | Operator | null;
+  isGiven: boolean;
+  isDropTarget: boolean;
+  equations: string[];  // IDs of equations this cell belongs to
+}
+
+// Helper to get cell key
+function cellKey(row: number, col: number): string {
+  return `${row},${col}`;
 }
 ```
 
@@ -153,19 +189,20 @@ interface VisualCell {
 interface GameState {
   currentPuzzle: Puzzle | null;
 
-  // Player's current number placements (null = empty)
-  // Indexed by number grid position, not visual grid
-  placements: (number | null)[][];
+  // Player's placements: cellKey -> number value
+  placements: Map<string, number>;
 
-  // Which number from pool is being dragged
+  // Current drag state
   dragging: {
     value: number;
     sourceType: 'pool' | 'cell';
-    sourceIndex?: number;                 // Pool index or cell position
+    sourceKey?: string;      // Cell key if from cell
+    sourceIndex?: number;    // Pool index if from pool
   } | null;
 
-  // Track which numbers from pool have been used
-  poolUsage: boolean[];                   // true = placed on grid
+  // Track which pool numbers have been used
+  // poolIndex -> cellKey where it was placed
+  poolPlacements: Map<number, string>;
 
   // For undo functionality
   moveHistory: Move[];
@@ -173,13 +210,14 @@ interface GameState {
   // Game progress
   hintsUsed: number;
   startTime: number;
+  score: number;
   isComplete: boolean;
 }
 
 interface Move {
   type: 'place' | 'remove' | 'swap';
-  from: { type: 'pool' | 'cell'; index: number } | null;
-  to: { type: 'pool' | 'cell'; index: number } | null;
+  from: { type: 'pool' | 'cell'; key: string | number } | null;
+  to: { type: 'pool' | 'cell'; key: string | number } | null;
   value: number;
   timestamp: number;
 }
@@ -189,92 +227,142 @@ interface Move {
 
 ```typescript
 interface SaveData {
-  version: string;                        // For migration
+  version: string;
 
   progress: {
     completedLevels: string[];            // Puzzle IDs
     currentLevelId: string | null;
     currentLevelState: {
-      placements: (number | null)[][];
+      placements: [string, number][];     // Map as array for JSON
       moveHistory: Move[];
       hintsUsed: number;
       elapsedTime: number;
+      score: number;
     } | null;
   };
 
   stats: {
     totalPuzzlesSolved: number;
     totalPlayTime: number;
+    totalScore: number;
     streakDays: number;
-    lastPlayedDate: string;               // ISO date string
-    bestTimes: Record<string, number>;    // puzzleId -> seconds
+    lastPlayedDate: string;
+    hintsRemaining: number;
   };
 
   settings: {
     soundEnabled: boolean;
     hapticEnabled: boolean;
-    showTimer: boolean;
     theme: 'light' | 'dark' | 'system';
+    largeFont: boolean;
+    divisionSign: '÷' | '/' | ':';
   };
 
-  exportedAt: string;                     // ISO date for import validation
+  exportedAt: string;
 }
 ```
 
 ---
 
-## Grid Layout
+## Grid Rendering
 
-### Conceptual Model
+### Crossword-Style Layout
 
-A 3×3 Cross Math puzzle has:
-- 3×3 = 9 **number cells** where players place numbers
-- Pre-filled **operators** between number cells
-- **Result cells** showing targets for each row/column
-
-### Visual Grid Mapping
-
-```
-Visual Grid (7×7 for 3×3 puzzle):
-
-Col:  0   1   2   3   4   5   6
-    ┌───┬───┬───┬───┬───┬───┬───┐
- 0  │ N │ O │ N │ O │ N │ = │ R │  Row 0
-    ├───┼───┼───┼───┼───┼───┼───┤
- 1  │ O │   │ O │   │ O │   │   │  (column operators)
-    ├───┼───┼───┼───┼───┼───┼───┤
- 2  │ N │ O │ N │ O │ N │ = │ R │  Row 1
-    ├───┼───┼───┼───┼───┼───┼───┤
- 3  │ O │   │ O │   │ O │   │   │  (column operators)
-    ├───┼───┼───┼───┼───┼───┼───┤
- 4  │ N │ O │ N │ O │ N │ = │ R │  Row 2
-    ├───┼───┼───┼───┼───┼───┼───┤
- 5  │ = │   │ = │   │ = │   │   │
-    ├───┼───┼───┼───┼───┼───┼───┤
- 6  │ R │   │ R │   │ R │   │   │  Column results
-    └───┴───┴───┴───┴───┴───┴───┘
-
-N = Number cell (draggable target)
-O = Operator cell (pre-filled)
-R = Result cell (target value)
-= = Equals sign
-  = Empty/spacer
-```
-
-### Coordinate Conversion
+Unlike a dense NxN grid, the puzzle is rendered as sparse cells:
 
 ```typescript
-// Number grid position (0-2, 0-2) to visual grid position
-function numberToVisual(row: number, col: number): { vRow: number; vCol: number } {
-  return {
-    vRow: row * 2,
-    vCol: col * 2
-  };
+function renderGrid(puzzle: Puzzle, state: GameState): HTMLElement {
+  const grid = document.createElement('div');
+  grid.className = 'puzzle-grid';
+  grid.style.setProperty('--grid-width', puzzle.width.toString());
+  grid.style.setProperty('--grid-height', puzzle.height.toString());
+
+  // Build visual grid from equations
+  const visualGrid = buildVisualGrid(puzzle);
+
+  // Render only cells that exist
+  for (const [key, cell] of visualGrid.cells) {
+    const element = renderCell(cell, state);
+    element.style.gridRow = (cell.row + 1).toString();
+    element.style.gridColumn = (cell.col + 1).toString();
+    grid.appendChild(element);
+  }
+
+  return grid;
 }
 
-// Visual grid dimensions
-function getVisualSize(puzzleSize: number): number {
-  return (puzzleSize * 2) + 1;
+function buildVisualGrid(puzzle: Puzzle): VisualGrid {
+  const cells = new Map<string, VisualCell>();
+
+  for (const equation of puzzle.equations) {
+    for (const cell of equation.cells) {
+      const key = cellKey(cell.row, cell.col);
+
+      if (cells.has(key)) {
+        // Cell already exists (intersection)
+        const existing = cells.get(key)!;
+        existing.equations.push(equation.id);
+      } else {
+        cells.set(key, {
+          row: cell.row,
+          col: cell.col,
+          type: cell.type,
+          value: cell.value ?? null,
+          isGiven: isGivenCell(puzzle, cell.row, cell.col),
+          isDropTarget: cell.type === 'number' && !isGivenCell(puzzle, cell.row, cell.col),
+          equations: [equation.id]
+        });
+      }
+    }
+  }
+
+  return {
+    width: puzzle.width,
+    height: puzzle.height,
+    cells
+  };
+}
+```
+
+### CSS Grid Approach
+
+```css
+.puzzle-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--grid-width), var(--cell-size));
+  grid-template-rows: repeat(var(--grid-height), var(--cell-size));
+  gap: 1px;
+  background: transparent;
+}
+
+.cell {
+  /* Each cell positions itself via grid-row and grid-column */
+  width: var(--cell-size);
+  height: var(--cell-size);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--cell-font-size);
+  font-weight: bold;
+  border: 1px solid var(--cell-border);
+  background: var(--cell-bg);
+}
+
+.cell.number.empty {
+  background: var(--cell-empty-bg);
+}
+
+.cell.number.filled {
+  background: var(--cell-bg);
+}
+
+.cell.drop-target {
+  cursor: pointer;
+}
+
+.cell.drop-hover {
+  background: var(--cell-hover-bg);
+  box-shadow: 0 0 8px var(--accent-color);
 }
 ```
 
@@ -285,60 +373,147 @@ function getVisualSize(puzzleSize: number): number {
 ### Architecture
 
 ```typescript
-interface DragDropManager {
-  // Initialize drag from number pool
-  startDragFromPool(poolIndex: number, value: number): void;
+class DragDropManager {
+  private state: GameState;
+  private dragElement: HTMLElement | null = null;
+  private dragOffset = { x: 0, y: 0 };
 
-  // Initialize drag from grid cell
-  startDragFromCell(row: number, col: number, value: number): void;
+  constructor(state: GameState) {
+    this.state = state;
+  }
 
-  // Update drag position (for visual feedback)
-  updateDragPosition(x: number, y: number): void;
+  // Start drag from number pool
+  startDragFromPool(poolIndex: number, value: number, event: PointerEvent): void {
+    this.state.dragging = {
+      value,
+      sourceType: 'pool',
+      sourceIndex: poolIndex
+    };
+    this.createDragElement(value, event);
+  }
 
-  // Complete the drag action
-  drop(target: DropTarget | null): void;
+  // Start drag from grid cell
+  startDragFromCell(cellKey: string, value: number, event: PointerEvent): void {
+    this.state.dragging = {
+      value,
+      sourceType: 'cell',
+      sourceKey: cellKey
+    };
+    this.createDragElement(value, event);
+  }
 
-  // Cancel the drag
-  cancel(): void;
+  // Update drag position
+  updateDrag(event: PointerEvent): void {
+    if (!this.dragElement) return;
+
+    this.dragElement.style.left = `${event.clientX - this.dragOffset.x}px`;
+    this.dragElement.style.top = `${event.clientY - this.dragOffset.y}px`;
+
+    this.updateDropTargetHighlight(event);
+  }
+
+  // Complete the drag
+  endDrag(event: PointerEvent): void {
+    const target = this.findDropTarget(event);
+    this.executeDrop(target);
+    this.cleanup();
+  }
+
+  // Cancel drag
+  cancelDrag(): void {
+    this.cleanup();
+  }
+
+  private findDropTarget(event: PointerEvent): DropTarget | null {
+    const element = document.elementFromPoint(event.clientX, event.clientY);
+
+    // Check for grid cell
+    const cell = element?.closest('[data-cell-key]');
+    if (cell && cell.classList.contains('drop-target')) {
+      return {
+        type: 'cell',
+        key: cell.getAttribute('data-cell-key')!
+      };
+    }
+
+    // Check for pool area
+    const pool = element?.closest('.number-pool');
+    if (pool) {
+      return { type: 'pool' };
+    }
+
+    return null;
+  }
+
+  private executeDrop(target: DropTarget | null): void {
+    if (!this.state.dragging) return;
+
+    const { value, sourceType, sourceKey, sourceIndex } = this.state.dragging;
+
+    if (target?.type === 'cell') {
+      // Check if target cell already has a number
+      const existingValue = this.state.placements.get(target.key);
+
+      if (existingValue !== undefined) {
+        // Swap numbers
+        this.recordMove('swap', ...);
+        // ... swap logic
+      } else {
+        // Place number
+        this.recordMove('place', ...);
+        this.state.placements.set(target.key, value);
+
+        if (sourceType === 'pool') {
+          this.state.poolPlacements.set(sourceIndex!, target.key);
+        }
+      }
+    } else if (target?.type === 'pool' && sourceType === 'cell') {
+      // Return to pool
+      this.recordMove('remove', ...);
+      this.state.placements.delete(sourceKey!);
+      // ... return pool number
+    }
+
+    this.state.dragging = null;
+  }
 }
 
 type DropTarget =
-  | { type: 'cell'; row: number; col: number }
-  | { type: 'pool' }
-  | { type: 'swap'; row: number; col: number };
+  | { type: 'cell'; key: string }
+  | { type: 'pool' };
 ```
 
-### Touch/Mouse Events
+### Pointer Events (Unified Touch/Mouse)
 
 ```typescript
-// Unified pointer handling
-interface PointerHandler {
-  onPointerDown(e: PointerEvent, element: HTMLElement): void;
-  onPointerMove(e: PointerEvent): void;
-  onPointerUp(e: PointerEvent): void;
-  onPointerCancel(e: PointerEvent): void;
-}
-```
+function setupDragHandlers(element: HTMLElement, manager: DragDropManager): void {
+  element.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    element.setPointerCapture(e.pointerId);
 
-### Drop Zone Detection
+    const value = parseInt(element.dataset.value!);
+    const isPool = element.classList.contains('pool-number');
 
-```typescript
-function findDropTarget(x: number, y: number): DropTarget | null {
-  // Check if over a number cell
-  const cell = document.elementFromPoint(x, y)?.closest('[data-cell]');
-  if (cell) {
-    const row = parseInt(cell.dataset.row!);
-    const col = parseInt(cell.dataset.col!);
-    return { type: 'cell', row, col };
-  }
+    if (isPool) {
+      const index = parseInt(element.dataset.poolIndex!);
+      manager.startDragFromPool(index, value, e);
+    } else {
+      const key = element.dataset.cellKey!;
+      manager.startDragFromCell(key, value, e);
+    }
+  });
 
-  // Check if over number pool area
-  const pool = document.elementFromPoint(x, y)?.closest('[data-pool]');
-  if (pool) {
-    return { type: 'pool' };
-  }
+  element.addEventListener('pointermove', (e) => {
+    manager.updateDrag(e);
+  });
 
-  return null;
+  element.addEventListener('pointerup', (e) => {
+    manager.endDrag(e);
+  });
+
+  element.addEventListener('pointercancel', () => {
+    manager.cancelDrag();
+  });
 }
 ```
 
@@ -346,9 +521,26 @@ function findDropTarget(x: number, y: number): DropTarget | null {
 
 ## Equation Evaluation
 
-### Left-to-Right Mode
-
 ```typescript
+function evaluateEquation(equation: EquationStrip, placements: Map<string, number>): number | null {
+  const numbers: number[] = [];
+  const operators: Operator[] = [];
+
+  for (const cell of equation.cells) {
+    if (cell.type === 'number') {
+      const key = cellKey(cell.row, cell.col);
+      const value = cell.value ?? placements.get(key);
+      if (value === undefined) return null;  // Incomplete
+      numbers.push(value);
+    } else if (cell.type === 'operator') {
+      operators.push(cell.value as Operator);
+    }
+  }
+
+  // Evaluate left-to-right
+  return evaluateLeftToRight(numbers, operators);
+}
+
 function evaluateLeftToRight(numbers: number[], operators: Operator[]): number {
   let result = numbers[0];
 
@@ -364,34 +556,10 @@ function applyOperator(a: number, op: Operator, b: number): number {
     case '+': return a + b;
     case '-': return a - b;
     case '×': return a * b;
-    case '÷': return a / b;
+    case '÷':
+    case '/':
+    case ':': return a / b;
   }
-}
-```
-
-### Standard Precedence Mode
-
-```typescript
-function evaluateStandardPrecedence(numbers: number[], operators: Operator[]): number {
-  // Build expression and evaluate with proper precedence
-  // Multiplication and division first, then addition and subtraction
-
-  // First pass: handle × and ÷
-  const simplified = [...numbers];
-  const simplifiedOps = [...operators];
-
-  for (let i = 0; i < simplifiedOps.length; ) {
-    if (simplifiedOps[i] === '×' || simplifiedOps[i] === '÷') {
-      const result = applyOperator(simplified[i], simplifiedOps[i], simplified[i + 1]);
-      simplified.splice(i, 2, result);
-      simplifiedOps.splice(i, 1);
-    } else {
-      i++;
-    }
-  }
-
-  // Second pass: handle + and -
-  return evaluateLeftToRight(simplified, simplifiedOps);
 }
 ```
 
@@ -401,84 +569,213 @@ function evaluateStandardPrecedence(numbers: number[], operators: Operator[]): n
 
 ```typescript
 interface ValidationResult {
-  isComplete: boolean;                    // All cells filled
-  isCorrect: boolean;                     // All equations valid
-  rowResults: RowValidation[];
-  colResults: ColValidation[];
+  isComplete: boolean;
+  isCorrect: boolean;
+  equationResults: EquationValidation[];
 }
 
-interface RowValidation {
-  row: number;
+interface EquationValidation {
+  id: string;
   expected: number;
-  actual: number | null;                  // null if incomplete
+  actual: number | null;
   isValid: boolean;
+  cells: string[];  // Cell keys in this equation
 }
 
-function validatePuzzle(puzzle: Puzzle, placements: (number | null)[][]): ValidationResult {
-  const rowResults = validateRows(puzzle, placements);
-  const colResults = validateCols(puzzle, placements);
+function validatePuzzle(puzzle: Puzzle, placements: Map<string, number>): ValidationResult {
+  const equationResults: EquationValidation[] = [];
+  let isComplete = true;
+  let isCorrect = true;
 
-  return {
-    isComplete: !placements.flat().includes(null),
-    isCorrect: rowResults.every(r => r.isValid) && colResults.every(c => c.isValid),
-    rowResults,
-    colResults
-  };
+  for (const equation of puzzle.equations) {
+    const actual = evaluateEquation(equation, placements);
+    const expected = equation.result;
+
+    const validation: EquationValidation = {
+      id: equation.id,
+      expected,
+      actual,
+      isValid: actual === expected,
+      cells: equation.cells
+        .filter(c => c.type === 'number')
+        .map(c => cellKey(c.row, c.col))
+    };
+
+    if (actual === null) {
+      isComplete = false;
+      validation.isValid = false;
+    }
+
+    if (!validation.isValid) {
+      isCorrect = false;
+    }
+
+    equationResults.push(validation);
+  }
+
+  return { isComplete, isCorrect, equationResults };
 }
 ```
 
 ---
 
-## Responsive Design
+## Theming System
 
-### CSS Grid Layout
+### CSS Custom Properties
 
 ```css
-.game-container {
-  display: grid;
-  grid-template-rows: auto 1fr auto auto;
-  grid-template-areas:
-    "header"
-    "grid"
-    "pool"
-    "actions";
-  min-height: 100dvh;
-  padding: var(--spacing-md);
+:root {
+  /* Light theme (default) */
+  --bg-color: #f5f5f5;
+  --cell-bg: #f5e6c8;
+  --cell-empty-bg: #faf3e0;
+  --cell-border: #333333;
+  --cell-text: #333333;
+  --pool-bg: #e8f5e9;
+  --pool-text: #2e7d32;
+  --pool-border: #c8e6c9;
+  --accent-color: #4a90d9;
+
+  --cell-size: 44px;
+  --cell-font-size: 1.25rem;
 }
 
-/* Tablet+ side panel layout */
-@media (min-width: 768px) {
-  .game-container {
-    grid-template-columns: 1fr 280px;
-    grid-template-rows: auto 1fr;
-    grid-template-areas:
-      "header header"
-      "grid sidebar";
-  }
+[data-theme="dark"] {
+  --bg-color: #1a1a2e;
+  --cell-bg: #d4a84b;
+  --cell-empty-bg: #c49a3c;
+  --cell-border: #333333;
+  --cell-text: #333333;
+  --pool-bg: #2d2d2d;
+  --pool-text: #4caf50;
+  --pool-border: #3d3d3d;
+  --unused-cell-bg: #4a4a4a;
+}
 
-  .sidebar {
-    grid-area: sidebar;
-    display: flex;
-    flex-direction: column;
-    gap: var(--spacing-lg);
-  }
+[data-large-font="true"] {
+  --cell-font-size: 1.5rem;
 }
 ```
 
-### Responsive Grid Sizing
+### Theme Toggle
+
+```typescript
+function setTheme(theme: 'light' | 'dark' | 'system'): void {
+  if (theme === 'system') {
+    const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+    document.documentElement.dataset.theme = prefersDark ? 'dark' : 'light';
+  } else {
+    document.documentElement.dataset.theme = theme;
+  }
+
+  saveSettings({ theme });
+}
+```
+
+---
+
+## Settings Panel
+
+```typescript
+interface Settings {
+  theme: 'light' | 'dark' | 'system';
+  largeFont: boolean;
+  divisionSign: '÷' | '/' | ':';
+  soundEnabled: boolean;
+}
+
+function renderSettingsPanel(settings: Settings): HTMLElement {
+  return createModal({
+    title: 'Settings',
+    content: `
+      <div class="setting-group">
+        <label>Theme</label>
+        <div class="option-buttons">
+          <button data-theme="light" class="${settings.theme === 'light' ? 'active' : ''}">☀️</button>
+          <button data-theme="dark" class="${settings.theme === 'dark' ? 'active' : ''}">🌙</button>
+        </div>
+      </div>
+      <div class="setting-group">
+        <label>Large Font</label>
+        <div class="option-buttons">
+          <button data-font="normal" class="${!settings.largeFont ? 'active' : ''}">A</button>
+          <button data-font="large" class="${settings.largeFont ? 'active' : ''}">A</button>
+        </div>
+      </div>
+      <div class="setting-group">
+        <label>Division sign</label>
+        <div class="option-buttons">
+          <button data-division="÷" class="${settings.divisionSign === '÷' ? 'active' : ''}">÷</button>
+          <button data-division="/" class="${settings.divisionSign === '/' ? 'active' : ''}">/</button>
+          <button data-division=":" class="${settings.divisionSign === ':' ? 'active' : ''}">:</button>
+        </div>
+      </div>
+    `
+  });
+}
+```
+
+---
+
+## Number Pool
+
+```typescript
+function renderNumberPool(pool: number[], usedIndices: Set<number>): HTMLElement {
+  const container = document.createElement('div');
+  container.className = 'number-pool';
+
+  pool.forEach((value, index) => {
+    const numEl = document.createElement('div');
+    numEl.className = 'pool-number';
+    numEl.dataset.poolIndex = index.toString();
+    numEl.dataset.value = value.toString();
+    numEl.textContent = value.toString();
+
+    if (usedIndices.has(index)) {
+      numEl.classList.add('used');
+    }
+
+    container.appendChild(numEl);
+  });
+
+  return container;
+}
+```
 
 ```css
-.puzzle-grid {
-  --cell-size: min(
-    calc((100vw - var(--spacing-md) * 2) / var(--grid-columns)),
-    calc((50vh) / var(--grid-rows)),
-    60px
-  );
+.number-pool {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 16px;
+  justify-content: center;
+}
 
-  display: grid;
-  grid-template-columns: repeat(var(--grid-columns), var(--cell-size));
-  grid-template-rows: repeat(var(--grid-rows), var(--cell-size));
-  gap: 2px;
+.pool-number {
+  width: 48px;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--pool-bg);
+  border: 2px solid var(--pool-border);
+  border-radius: 8px;
+  color: var(--pool-text);
+  font-size: 1.25rem;
+  font-weight: bold;
+  cursor: grab;
+  user-select: none;
+  transition: transform 0.15s, opacity 0.15s;
+}
+
+.pool-number.used {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.pool-number:active {
+  cursor: grabbing;
+  transform: scale(1.1);
 }
 ```
 
@@ -486,7 +783,7 @@ function validatePuzzle(puzzle: Puzzle, placements: (number | null)[][]): Valida
 
 ## PWA Implementation
 
-### Service Worker Strategy
+### Service Worker
 
 ```javascript
 // sw.js
@@ -499,7 +796,6 @@ const STATIC_ASSETS = [
   '/manifest.json'
 ];
 
-// Cache static assets on install
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME)
@@ -507,207 +803,61 @@ self.addEventListener('install', (event) => {
   );
 });
 
-// Cache-first for static, network-first for puzzles
 self.addEventListener('fetch', (event) => {
-  if (event.request.url.includes('/puzzles/')) {
-    // Network-first for puzzle data
-    event.respondWith(networkFirst(event.request));
-  } else {
-    // Cache-first for static assets
-    event.respondWith(cacheFirst(event.request));
-  }
+  event.respondWith(
+    caches.match(event.request)
+      .then(response => response || fetch(event.request))
+  );
 });
 ```
 
-### Offline Enable Flow
+### Manifest
 
-```typescript
-async function enableOfflineMode(): Promise<void> {
-  // 1. Register service worker
-  const registration = await navigator.serviceWorker.register('/sw.js');
-
-  // 2. Wait for activation
-  await navigator.serviceWorker.ready;
-
-  // 3. Cache all puzzles
-  const puzzles = await fetch('/puzzles/levels.json').then(r => r.json());
-  const cache = await caches.open('crossmath-puzzles');
-  await cache.put('/puzzles/levels.json', new Response(JSON.stringify(puzzles)));
-
-  // 4. Update UI
-  showOfflineReady();
+```json
+{
+  "name": "Cross Math",
+  "short_name": "CrossMath",
+  "description": "Logic-based math puzzle game",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f5f5f5",
+  "theme_color": "#d4a84b",
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
 }
 ```
 
 ---
 
-## Save/Load System
-
-### LocalStorage Schema
-
-```typescript
-const STORAGE_KEY = 'crossmath_save';
-
-function save(data: SaveData): void {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-}
-
-function load(): SaveData | null {
-  const raw = localStorage.getItem(STORAGE_KEY);
-  if (!raw) return null;
-
-  try {
-    const data = JSON.parse(raw);
-    return migrateSaveData(data);
-  } catch {
-    return null;
-  }
-}
-```
-
-### Export/Import
-
-```typescript
-function exportSave(): void {
-  const data = load();
-  if (!data) return;
-
-  data.exportedAt = new Date().toISOString();
-  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
-
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `crossmath-save-${data.exportedAt.split('T')[0]}.json`;
-  a.click();
-
-  URL.revokeObjectURL(url);
-}
-
-async function importSave(file: File): Promise<boolean> {
-  try {
-    const text = await file.text();
-    const data = JSON.parse(text);
-
-    // Validate schema
-    if (!isValidSaveData(data)) {
-      throw new Error('Invalid save file format');
-    }
-
-    save(migrateSaveData(data));
-    return true;
-  } catch (e) {
-    console.error('Import failed:', e);
-    return false;
-  }
-}
-```
-
----
-
-## Animation System
-
-### CSS-Based Animations
+## Responsive Design
 
 ```css
-/* Number drop into cell */
-.cell-number.placing {
-  animation: snap-in 200ms ease-out forwards;
+/* Mobile-first */
+:root {
+  --cell-size: min(44px, calc((100vw - 32px) / var(--grid-width)));
 }
 
-@keyframes snap-in {
-  0% {
-    transform: scale(1.3);
-    opacity: 0.7;
+/* Tablet */
+@media (min-width: 768px) {
+  :root {
+    --cell-size: min(52px, calc((100vw - 400px) / var(--grid-width)));
   }
-  60% {
-    transform: scale(0.95);
-  }
-  100% {
-    transform: scale(1);
-    opacity: 1;
-  }
-}
 
-/* Equation valid feedback */
-.equation-row.valid,
-.equation-col.valid {
-  animation: glow-success 500ms ease-out;
-}
-
-@keyframes glow-success {
-  0%, 100% {
-    background-color: transparent;
-  }
-  50% {
-    background-color: var(--color-success-bg);
+  .game-layout {
+    display: grid;
+    grid-template-columns: 1fr 280px;
+    gap: 24px;
   }
 }
 
-/* Reduced motion */
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    animation-duration: 0.01ms !important;
-    transition-duration: 0.01ms !important;
+/* Desktop */
+@media (min-width: 1024px) {
+  :root {
+    --cell-size: 56px;
   }
 }
-```
-
----
-
-## Testing Strategy
-
-### Unit Tests
-
-```typescript
-// Equation evaluation
-describe('evaluateLeftToRight', () => {
-  test('3 + 2 - 1 = 4', () => {
-    expect(evaluateLeftToRight([3, 2, 1], ['+', '-'])).toBe(4);
-  });
-
-  test('3 + 2 × 4 = 20 (not 11)', () => {
-    expect(evaluateLeftToRight([3, 2, 4], ['+', '×'])).toBe(20);
-  });
-});
-
-describe('evaluateStandardPrecedence', () => {
-  test('3 + 2 × 4 = 11', () => {
-    expect(evaluateStandardPrecedence([3, 2, 4], ['+', '×'])).toBe(11);
-  });
-});
-```
-
-### Integration Tests
-
-```typescript
-describe('Game flow', () => {
-  test('completing a puzzle marks it complete', () => {
-    const game = new Game(easyPuzzle);
-
-    // Place correct numbers
-    game.placeNumber(0, 0, 3);
-    game.placeNumber(0, 1, 2);
-    // ... etc
-
-    expect(game.state.isComplete).toBe(true);
-  });
-});
-```
-
-### E2E Tests (Playwright)
-
-```typescript
-test('can drag number from pool to cell', async ({ page }) => {
-  await page.goto('/');
-
-  const number = page.locator('[data-pool-number="5"]');
-  const cell = page.locator('[data-cell="0-0"]');
-
-  await number.dragTo(cell);
-
-  await expect(cell).toContainText('5');
-});
 ```
 
 ---
@@ -721,4 +871,47 @@ test('can drag number from pool to cell', async ({ page }) => {
 | Time to interactive | < 2s |
 | Drag response | < 16ms (60fps) |
 | Animation frame rate | 60fps |
-| Bundle size | < 100KB gzipped |
+| Bundle size | < 80KB gzipped |
+
+---
+
+## Testing Strategy
+
+### Unit Tests
+
+```typescript
+describe('evaluateEquation', () => {
+  test('3 + 2 = 5', () => {
+    const equation = createEquation([3, '+', 2], 5);
+    expect(evaluateEquation(equation, new Map())).toBe(5);
+  });
+
+  test('left-to-right: 3 + 2 × 4 = 20', () => {
+    const equation = createEquation([3, '+', 2, '×', 4], 20);
+    expect(evaluateEquation(equation, new Map())).toBe(20);
+  });
+});
+
+describe('validatePuzzle', () => {
+  test('incomplete puzzle returns isComplete: false', () => {
+    const result = validatePuzzle(puzzle, new Map());
+    expect(result.isComplete).toBe(false);
+  });
+});
+```
+
+### E2E Tests
+
+```typescript
+test('can drag number from pool to cell', async ({ page }) => {
+  await page.goto('/');
+
+  const number = page.locator('.pool-number[data-value="5"]');
+  const cell = page.locator('[data-cell-key="2,0"]');
+
+  await number.dragTo(cell);
+
+  await expect(cell).toContainText('5');
+  await expect(number).toHaveClass(/used/);
+});
+```
