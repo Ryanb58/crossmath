@@ -5,61 +5,90 @@ import { NumberPoolRenderer } from './ui/NumberPoolRenderer';
 import { HeaderRenderer } from './ui/HeaderRenderer';
 import { ActionBarRenderer } from './ui/ActionBarRenderer';
 import { DragDropManager } from './ui/DragDropManager';
-import { puzzles } from './data/puzzles';
+import { StartScreen } from './ui/StartScreen';
+import { puzzles, getPuzzleById } from './data/puzzles';
+import { GameState } from './types';
+
+type Screen = 'start' | 'game';
 
 export class GameController {
-  private gridRenderer: GridRenderer;
-  private poolRenderer: NumberPoolRenderer;
-  private headerRenderer: HeaderRenderer;
-  private actionBarRenderer: ActionBarRenderer;
-  private dragDropManager: DragDropManager;
+  private currentScreen: Screen = 'start';
+  private appContainer: HTMLElement;
 
-  private gridContainer: HTMLElement;
-  private poolContainer: HTMLElement;
-  private headerContainer: HTMLElement;
-  private actionBarContainer: HTMLElement;
+  // Start screen
+  private startScreen: StartScreen | null = null;
+
+  // Game screen components
+  private gridRenderer: GridRenderer | null = null;
+  private poolRenderer: NumberPoolRenderer | null = null;
+  private headerRenderer: HeaderRenderer | null = null;
+  private actionBarRenderer: ActionBarRenderer | null = null;
+  private dragDropManager: DragDropManager | null = null;
 
   constructor() {
-    // Create main app structure
-    this.createAppStructure();
-
-    // Get container elements
-    this.headerContainer = document.getElementById('header-container')!;
-    this.gridContainer = document.getElementById('grid-container')!;
-    this.poolContainer = document.getElementById('pool-container')!;
-    this.actionBarContainer = document.getElementById('action-bar-container')!;
-
-    // Initialize renderers
-    this.headerRenderer = new HeaderRenderer(this.headerContainer, {
-      onBack: () => this.handleBack(),
-      onRefresh: () => this.handleRefresh(),
-      onSettings: () => this.handleSettings(),
-    });
-
-    this.gridRenderer = new GridRenderer(this.gridContainer);
-    this.poolRenderer = new NumberPoolRenderer(this.poolContainer);
-
-    this.actionBarRenderer = new ActionBarRenderer(this.actionBarContainer, {
-      onSort: () => this.handleSort(),
-      onUndo: () => this.handleUndo(),
-      onHint: () => this.handleHint(),
-    });
-
-    // Initialize drag-drop manager
-    this.dragDropManager = new DragDropManager({
-      onDragUpdate: () => this.handleDragUpdate(),
-    });
-    this.dragDropManager.initialize();
+    this.appContainer = document.getElementById('app')!;
 
     // Subscribe to state changes
-    stateManager.subscribe(() => this.render());
+    stateManager.subscribe(() => {
+      if (this.currentScreen === 'game') {
+        this.renderGame();
+      }
+    });
   }
 
-  private createAppStructure(): void {
-    const app = document.getElementById('app');
-    if (!app) return;
+  async start(): Promise<void> {
+    // Load saved progress
+    stateManager.load();
+    this.showStartScreen();
+  }
 
-    app.innerHTML = `
+  private showStartScreen(): void {
+    this.currentScreen = 'start';
+    this.destroyGameComponents();
+
+    this.appContainer.innerHTML = '<div id="start-container"></div>';
+    const container = document.getElementById('start-container')!;
+
+    this.startScreen = new StartScreen(container, {
+      onPlayPuzzle: (puzzleId) => this.playPuzzle(puzzleId),
+      onSettings: () => this.showSettingsModal(),
+    });
+
+    this.startScreen.render();
+  }
+
+  private playPuzzle(puzzleId: string): void {
+    const puzzle = getPuzzleById(puzzleId);
+    if (!puzzle) {
+      console.error('Puzzle not found:', puzzleId);
+      return;
+    }
+
+    // Check if we're resuming the same puzzle
+    const state = stateManager.getState();
+    if (state.currentPuzzle?.id !== puzzleId) {
+      stateManager.loadPuzzle(puzzle);
+    }
+
+    this.showGameScreen();
+  }
+
+  private showGameScreen(): void {
+    this.currentScreen = 'game';
+    this.destroyStartScreen();
+    this.createGameStructure();
+    this.initializeGameComponents();
+    this.renderGame();
+
+    // Show difficulty badge
+    const state = stateManager.getState();
+    if (state.currentPuzzle && this.headerRenderer) {
+      this.headerRenderer.showDifficulty(state.currentPuzzle.difficulty);
+    }
+  }
+
+  private createGameStructure(): void {
+    this.appContainer.innerHTML = `
       <div id="header-container"></div>
       <div id="game-container">
         <div id="grid-container"></div>
@@ -68,7 +97,6 @@ export class GameController {
       </div>
     `;
 
-    // Add styles to game container
     const gameContainer = document.getElementById('game-container');
     if (gameContainer) {
       gameContainer.style.cssText = `
@@ -83,37 +111,42 @@ export class GameController {
     }
   }
 
-  async start(puzzleId?: string): Promise<void> {
-    // Load saved progress
-    stateManager.load();
-    const state = stateManager.getState();
+  private initializeGameComponents(): void {
+    const headerContainer = document.getElementById('header-container')!;
+    const gridContainer = document.getElementById('grid-container')!;
+    const poolContainer = document.getElementById('pool-container')!;
+    const actionBarContainer = document.getElementById('action-bar-container')!;
 
-    if (state.currentPuzzle && !puzzleId) {
-      // Continue from saved state
-      console.log('Resuming saved game...');
-      this.render();
-    } else {
-      // Start new puzzle
-      const puzzle = puzzleId
-        ? puzzles.find(p => p.id === puzzleId) || puzzles[0]
-        : puzzles[0];
+    this.headerRenderer = new HeaderRenderer(headerContainer, {
+      onBack: () => this.handleBack(),
+      onRefresh: () => this.handleRefresh(),
+      onSettings: () => this.showSettingsModal(),
+    });
 
-      stateManager.loadPuzzle(puzzle);
-      this.render();
-    }
+    this.gridRenderer = new GridRenderer(gridContainer);
+    this.poolRenderer = new NumberPoolRenderer(poolContainer);
 
-    // Show difficulty badge
-    const currentState = stateManager.getState();
-    if (currentState.currentPuzzle) {
-      this.headerRenderer.showDifficulty(currentState.currentPuzzle.difficulty);
-    }
+    this.actionBarRenderer = new ActionBarRenderer(actionBarContainer, {
+      onSort: () => this.handleSort(),
+      onUndo: () => this.handleUndo(),
+      onHint: () => this.handleHint(),
+    });
+
+    this.dragDropManager = new DragDropManager({
+      onDragUpdate: () => this.handleDragUpdate(),
+    });
+    this.dragDropManager.initialize();
   }
 
-  private render(): void {
+  private renderGame(): void {
     const state = stateManager.getState();
 
     if (!state.currentPuzzle) {
       console.error('No puzzle loaded');
+      return;
+    }
+
+    if (!this.gridRenderer || !this.headerRenderer || !this.poolRenderer || !this.actionBarRenderer) {
       return;
     }
 
@@ -133,15 +166,15 @@ export class GameController {
   }
 
   private handleDragUpdate(): void {
-    const dropTarget = this.dragDropManager.getCurrentDropTarget();
-    this.gridRenderer.updateDragOver(dropTarget);
+    if (this.dragDropManager && this.gridRenderer) {
+      const dropTarget = this.dragDropManager.getCurrentDropTarget();
+      this.gridRenderer.updateDragOver(dropTarget);
+    }
   }
 
   private handleBack(): void {
-    if (confirm('Return to level select? Current progress will be saved.')) {
-      // TODO: Navigate to level select screen
-      console.log('Back to level select');
-    }
+    // Go back to start screen (progress is auto-saved)
+    this.showStartScreen();
   }
 
   private handleRefresh(): void {
@@ -153,31 +186,23 @@ export class GameController {
     }
   }
 
-  private handleSettings(): void {
-    this.showSettingsModal();
-  }
-
   private handleSort(): void {
-    // Sort the number pool (only visual, doesn't affect functionality)
     const state = stateManager.getState();
-    if (!state.currentPuzzle) return;
+    if (!state.currentPuzzle || !this.poolRenderer) return;
 
-    // Get unused numbers and sort them
     const unusedIndices: number[] = [];
-    state.currentPuzzle.numberPool.forEach((_, index) => {
+    state.currentPuzzle.numberPool.forEach((_: number, index: number) => {
       if (!state.poolUsage.has(index)) {
         unusedIndices.push(index);
       }
     });
 
-    // Sort by value
     unusedIndices.sort((a, b) => {
       const valA = state.currentPuzzle!.numberPool[a];
       const valB = state.currentPuzzle!.numberPool[b];
       return valA - valB;
     });
 
-    // For now, just re-render (in a full implementation, we'd rearrange the DOM)
     this.poolRenderer.render(state);
   }
 
@@ -187,17 +212,13 @@ export class GameController {
 
   private handleHint(): void {
     const hint = stateManager.getHint();
-    if (hint) {
-      // Highlight the hinted cell
+    if (hint && this.gridRenderer) {
       this.gridRenderer.animatePlacement(hint.cellKey);
-
-      // Optionally show a message
       this.showHintMessage(hint.cellKey, hint.value);
     }
   }
 
   private showHintMessage(_cellKey: string, value: number): void {
-    // Create a temporary tooltip
     const tooltip = document.createElement('div');
     tooltip.style.cssText = `
       position: fixed;
@@ -237,21 +258,21 @@ export class GameController {
         <div class="setting-group">
           <label class="setting-label">Theme</label>
           <div class="setting-options">
-            <button class="setting-option ${document.body.dataset.theme === 'light' ? 'active' : ''}" data-theme="light">Light</button>
+            <button class="setting-option ${document.body.dataset.theme === 'light' || !document.body.dataset.theme ? 'active' : ''}" data-theme="light">Light</button>
             <button class="setting-option ${document.body.dataset.theme === 'dark' ? 'active' : ''}" data-theme="dark">Dark</button>
           </div>
         </div>
         <div class="setting-group">
           <label class="setting-label">Font Size</label>
           <div class="setting-options">
-            <button class="setting-option ${document.body.dataset.largeFont === 'false' ? 'active' : ''}" data-large-font="false">Normal</button>
+            <button class="setting-option ${document.body.dataset.largeFont !== 'true' ? 'active' : ''}" data-large-font="false">Normal</button>
             <button class="setting-option ${document.body.dataset.largeFont === 'true' ? 'active' : ''}" data-large-font="true">Large</button>
           </div>
         </div>
         <div class="setting-group">
           <label class="setting-label">Division Sign</label>
           <div class="setting-options">
-            <button class="setting-option ${document.body.dataset.divisionSign === '÷' ? 'active' : ''}" data-division-sign="÷">÷</button>
+            <button class="setting-option ${document.body.dataset.divisionSign !== ':' ? 'active' : ''}" data-division-sign="÷">÷</button>
             <button class="setting-option ${document.body.dataset.divisionSign === ':' ? 'active' : ''}" data-division-sign=":">:</button>
           </div>
         </div>
@@ -261,14 +282,12 @@ export class GameController {
     overlay.appendChild(modal);
     document.body.appendChild(overlay);
 
-    // Handle close
     const closeBtn = modal.querySelector('.modal-close');
     closeBtn?.addEventListener('click', () => overlay.remove());
     overlay.addEventListener('click', (e) => {
       if (e.target === overlay) overlay.remove();
     });
 
-    // Handle setting changes
     modal.querySelectorAll('.setting-option').forEach(btn => {
       btn.addEventListener('click', (e) => {
         const target = e.target as HTMLElement;
@@ -285,17 +304,22 @@ export class GameController {
           localStorage.setItem('divisionSign', target.dataset.divisionSign);
         }
 
-        // Update active state
         group?.querySelectorAll('.setting-option').forEach(opt => opt.classList.remove('active'));
         target.classList.add('active');
 
-        // Re-render to apply changes
-        this.render();
+        if (this.currentScreen === 'game') {
+          this.renderGame();
+        } else if (this.startScreen) {
+          this.startScreen.render();
+        }
       });
     });
   }
 
-  private showCompletionScreen(state: any): void {
+  private showCompletionScreen(state: GameState): void {
+    // Prevent showing multiple completion screens
+    if (document.querySelector('.completion-overlay')) return;
+
     const overlay = document.createElement('div');
     overlay.className = 'completion-overlay';
 
@@ -307,7 +331,7 @@ export class GameController {
     const seconds = elapsedTime % 60;
 
     content.innerHTML = `
-      <div class="completion-title">🎉 Puzzle Complete!</div>
+      <div class="completion-title">Puzzle Complete!</div>
       <div class="completion-stats">
         <div class="completion-stat">
           <span class="stat-label">Time</span>
@@ -323,7 +347,7 @@ export class GameController {
         </div>
       </div>
       <div class="completion-buttons">
-        <button class="button-secondary" data-action="restart">Restart</button>
+        <button class="button-secondary" data-action="menu">Menu</button>
         <button class="button-primary" data-action="next">Next Puzzle</button>
       </div>
     `;
@@ -331,10 +355,9 @@ export class GameController {
     overlay.appendChild(content);
     document.body.appendChild(overlay);
 
-    // Handle buttons
-    content.querySelector('[data-action="restart"]')?.addEventListener('click', () => {
+    content.querySelector('[data-action="menu"]')?.addEventListener('click', () => {
       overlay.remove();
-      this.handleRefresh();
+      this.showStartScreen();
     });
 
     content.querySelector('[data-action="next"]')?.addEventListener('click', () => {
@@ -348,17 +371,42 @@ export class GameController {
     if (!state.currentPuzzle) return;
 
     const currentIndex = puzzles.findIndex(p => p.id === state.currentPuzzle!.id);
-    const nextPuzzle = puzzles[currentIndex + 1] || puzzles[0];
+    const nextPuzzle = puzzles[currentIndex + 1];
 
-    stateManager.loadPuzzle(nextPuzzle);
-    this.headerRenderer.showDifficulty(nextPuzzle.difficulty);
+    if (nextPuzzle) {
+      stateManager.loadPuzzle(nextPuzzle);
+      if (this.headerRenderer) {
+        this.headerRenderer.showDifficulty(nextPuzzle.difficulty);
+      }
+    } else {
+      // No more puzzles, go back to menu
+      this.showStartScreen();
+    }
+  }
+
+  private destroyStartScreen(): void {
+    if (this.startScreen) {
+      this.startScreen.destroy();
+      this.startScreen = null;
+    }
+  }
+
+  private destroyGameComponents(): void {
+    this.gridRenderer?.destroy();
+    this.poolRenderer?.destroy();
+    this.headerRenderer?.destroy();
+    this.actionBarRenderer?.destroy();
+    this.dragDropManager?.destroy();
+
+    this.gridRenderer = null;
+    this.poolRenderer = null;
+    this.headerRenderer = null;
+    this.actionBarRenderer = null;
+    this.dragDropManager = null;
   }
 
   destroy(): void {
-    this.gridRenderer.destroy();
-    this.poolRenderer.destroy();
-    this.headerRenderer.destroy();
-    this.actionBarRenderer.destroy();
-    this.dragDropManager.destroy();
+    this.destroyStartScreen();
+    this.destroyGameComponents();
   }
 }

@@ -25,6 +25,7 @@
 
   --accent-color: #4a90d9;
   --success-color: #4caf50;
+  --success-light: #e8f5e9;
   --error-color: #f44336;
 
   --header-bg: #ffffff;
@@ -75,6 +76,8 @@
   --pool-bg: #2d3d2d;
   --pool-text: #4caf50;
   --pool-border: #3d4d3d;
+
+  --success-light: #1e3d1e;
 
   --header-bg: #252542;
   --header-border: #3a3a5a;
