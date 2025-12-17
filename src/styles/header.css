@@ -60,6 +60,39 @@
   transform: scale(0.95);
 }
 
+/* Timer Display */
+.timer-display {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  padding: var(--spacing-sm) var(--spacing-md);
+  background: var(--bg-secondary);
+  border-radius: var(--radius-md);
+  font-family: 'SF Mono', 'Consolas', monospace;
+}
+
+.timer-icon {
+  font-size: 1rem;
+}
+
+.timer-value {
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--text-color);
+  min-width: 50px;
+}
+
+/* Difficulty Badge */
+.difficulty-badge {
+  padding: 4px 12px;
+  background: var(--accent-color);
+  color: white;
+  border-radius: var(--radius-sm);
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
 .stage-display,
 .score-display {
   display: flex;
@@ -200,6 +233,35 @@
   color: white;
 }
 
+.hard-refresh-button {
+  width: 100%;
+  padding: var(--spacing-md);
+  background: var(--error-color);
+  border: none;
+  border-radius: var(--radius-md);
+  color: white;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 0.15s, transform 0.1s;
+  margin-top: var(--spacing-sm);
+}
+
+.hard-refresh-button:hover {
+  opacity: 0.9;
+}
+
+.hard-refresh-button:active {
+  transform: scale(0.98);
+}
+
+.setting-help {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  margin-top: var(--spacing-xs);
+  line-height: 1.4;
+}
+
 /* Completion overlay */
 .completion-overlay {
   position: fixed;
@@ -226,6 +288,34 @@
   font-weight: bold;
   color: var(--success-color);
   margin-bottom: var(--spacing-md);
+  animation: celebrate 0.5s ease-out;
+}
+
+/* Confetti container */
+.confetti-container {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 1002;
+}
+
+.confetti {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  top: -10px;
+  animation: confetti-fall 3s ease-out forwards;
+}
+
+.confetti:nth-child(odd) {
+  background: var(--accent-color);
+  border-radius: 50%;
+}
+
+.confetti:nth-child(even) {
+  background: var(--success-color);
+  transform: rotate(45deg);
 }
 
 .completion-stats {

@@ -3,6 +3,7 @@ import { GameState } from '../types';
 export class HeaderRenderer {
   private container: HTMLElement;
   private headerElement: HTMLElement | null = null;
+  private timerInterval: number | null = null;
   private onBack?: () => void;
   private onRefresh?: () => void;
   private onSettings?: () => void;
@@ -22,6 +23,7 @@ export class HeaderRenderer {
     if (!this.headerElement) {
       this.headerElement = this.createHeader();
       this.container.appendChild(this.headerElement);
+      this.startTimer(state);
     }
 
     this.updateHeader(state);
@@ -36,7 +38,7 @@ export class HeaderRenderer {
     left.className = 'header-left';
 
     const backBtn = this.createIconButton('←', 'Back', this.onBack);
-    const refreshBtn = this.createIconButton('↻', 'Refresh', this.onRefresh);
+    const refreshBtn = this.createIconButton('↻', 'Restart', this.onRefresh);
     left.appendChild(backBtn);
     left.appendChild(refreshBtn);
 
@@ -44,27 +46,14 @@ export class HeaderRenderer {
     const center = document.createElement('div');
     center.className = 'header-center';
 
-    const stageDisplay = document.createElement('div');
-    stageDisplay.className = 'stage-display';
-    stageDisplay.innerHTML = `
-      <div class="stage-label">Stage</div>
-      <div class="stage-value">1</div>
+    const timerDisplay = document.createElement('div');
+    timerDisplay.className = 'timer-display';
+    timerDisplay.innerHTML = `
+      <div class="timer-icon">⏱</div>
+      <div class="timer-value">0:00</div>
     `;
 
-    const livesDisplay = document.createElement('div');
-    livesDisplay.className = 'lives-display';
-    livesDisplay.style.display = 'none'; // Hidden by default, shown for timed/lives modes
-
-    const scoreDisplay = document.createElement('div');
-    scoreDisplay.className = 'score-display';
-    scoreDisplay.innerHTML = `
-      <div class="score-label">Score</div>
-      <div class="score-value">0</div>
-    `;
-
-    center.appendChild(stageDisplay);
-    center.appendChild(livesDisplay);
-    center.appendChild(scoreDisplay);
+    center.appendChild(timerDisplay);
 
     // Right section
     const right = document.createElement('div');
@@ -94,26 +83,36 @@ export class HeaderRenderer {
     return button;
   }
 
+  private startTimer(state: GameState): void {
+    // Clear any existing timer
+    if (this.timerInterval) {
+      clearInterval(this.timerInterval);
+    }
+
+    // Update timer every second
+    this.timerInterval = window.setInterval(() => {
+      this.updateTimerDisplay(state);
+    }, 1000);
+
+    // Initial update
+    this.updateTimerDisplay(state);
+  }
+
+  private updateTimerDisplay(state: GameState): void {
+    if (!this.headerElement || state.isComplete) return;
+
+    const timerValue = this.headerElement.querySelector('.timer-value');
+    if (timerValue && state.startTime) {
+      const elapsed = Math.floor((Date.now() - state.startTime) / 1000);
+      const minutes = Math.floor(elapsed / 60);
+      const seconds = elapsed % 60;
+      timerValue.textContent = `${minutes}:${seconds.toString().padStart(2, '0')}`;
+    }
+  }
+
   private updateHeader(state: GameState): void {
     if (!this.headerElement) return;
-
-    // Update stage
-    const stageValue = this.headerElement.querySelector('.stage-value');
-    if (stageValue && state.currentPuzzle) {
-      // Extract stage number from puzzle ID (e.g., "easy-001" -> "1")
-      const match = state.currentPuzzle.id.match(/\d+/);
-      const stageNum = match ? parseInt(match[0], 10) : 1;
-      stageValue.textContent = stageNum.toString();
-    }
-
-    // Update score
-    const scoreValue = this.headerElement.querySelector('.score-value');
-    if (scoreValue) {
-      scoreValue.textContent = state.score.toString();
-    }
-
-    // Update lives (if applicable)
-    // For now, lives are hidden - can be enabled for specific game modes
+    this.updateTimerDisplay(state);
   }
 
   showDifficulty(difficulty: string): void {
@@ -132,20 +131,19 @@ export class HeaderRenderer {
     const badge = document.createElement('div');
     badge.className = 'difficulty-badge';
     badge.textContent = difficulty.charAt(0).toUpperCase() + difficulty.slice(1);
-    badge.style.cssText = `
-      padding: 4px 12px;
-      background: var(--accent-color);
-      color: white;
-      border-radius: var(--radius-sm);
-      font-size: 0.75rem;
-      font-weight: 600;
-      text-transform: uppercase;
-    `;
 
     center.insertBefore(badge, center.firstChild);
   }
 
+  stopTimer(): void {
+    if (this.timerInterval) {
+      clearInterval(this.timerInterval);
+      this.timerInterval = null;
+    }
+  }
+
   destroy(): void {
+    this.stopTimer();
     if (this.headerElement) {
       this.headerElement.remove();
       this.headerElement = null;
