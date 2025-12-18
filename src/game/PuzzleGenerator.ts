@@ -1,6 +1,21 @@
 import { Puzzle, EquationStrip, EquationCell, Difficulty, Operator } from '../types';
 
 /**
+ * ⚠️ DEPRECATED - For Utility Use Only
+ *
+ * This dynamic puzzle generator is NO LONGER used for gameplay.
+ * The game now uses pre-defined puzzles loaded from JSON files.
+ *
+ * This code is preserved for:
+ * - Generating puzzle templates for manual refinement
+ * - Testing and validation
+ * - Future puzzle authoring tools
+ * - Research and algorithm demonstration
+ *
+ * To generate gameplay puzzles, see: /public/puzzles/*.json
+ */
+
+/**
  * Math Crossword Puzzle Generator
  *
  * Based on the algorithm by Qusai Hroub (mathCrossWordPuzzle).

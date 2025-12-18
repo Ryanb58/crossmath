@@ -8,6 +8,7 @@ import {
   Progress,
   SaveData,
   CompletedPuzzle,
+  Difficulty,
 } from '../types';
 import { isEquationValid, isEquationComplete } from '../game/Equation';
 
@@ -402,6 +403,33 @@ export class StateManager {
     }
 
     return null;
+  }
+
+  /**
+   * Get completion count for a specific difficulty
+   */
+  getCompletedCountForDifficulty(difficulty: Difficulty): number {
+    return this.progress.completedPuzzles
+      .filter(cp => cp.difficulty === difficulty).length;
+  }
+
+  /**
+   * Check if a specific puzzle has been completed
+   */
+  isPuzzleCompleted(puzzleId: string): boolean {
+    return this.progress.completedPuzzles
+      .some(cp => cp.puzzleId === puzzleId);
+  }
+
+  /**
+   * Get list of completed puzzle IDs for a difficulty
+   */
+  getCompletedPuzzleIds(difficulty?: Difficulty): string[] {
+    const completed = difficulty
+      ? this.progress.completedPuzzles.filter(cp => cp.difficulty === difficulty)
+      : this.progress.completedPuzzles;
+
+    return completed.map(cp => cp.puzzleId);
   }
 
   /**

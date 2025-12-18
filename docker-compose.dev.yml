@@ -1,0 +1,33 @@
+version: '3.8'
+
+services:
+  crossmath-dev:
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    container_name: crossmath-dev
+    restart: unless-stopped
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./src:/app/src:delegated
+      - ./public:/app/public:delegated
+      - ./index.html:/app/index.html:ro
+      - ./vite.config.ts:/app/vite.config.ts:ro
+      - ./tsconfig.json:/app/tsconfig.json:ro
+      - node_modules:/app/node_modules
+    environment:
+      - NODE_ENV=development
+      - VITE_HOST=0.0.0.0
+    networks:
+      - crossmath-dev-network
+    labels:
+      - "com.crossmath.description=CrossMath development environment"
+      - "com.crossmath.mode=development"
+
+volumes:
+  node_modules:
+
+networks:
+  crossmath-dev-network:
+    driver: bridge

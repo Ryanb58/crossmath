@@ -1,6 +1,6 @@
 import { stateManager } from './state/GameState';
 import { buildVisualGrid } from './game/Puzzle';
-import { generatePuzzle } from './game/PuzzleGenerator';
+import { puzzleLoader } from './data/PuzzleLoader';
 import { GridRenderer } from './ui/GridRenderer';
 import { NumberPoolRenderer } from './ui/NumberPoolRenderer';
 import { HeaderRenderer } from './ui/HeaderRenderer';
@@ -61,14 +61,37 @@ export class GameController {
       onHistory: () => this.showHistoryScreen(),
     });
 
-    this.startScreen.render();
+    this.startScreen.render().catch(error => {
+      console.error('Failed to render start screen:', error);
+    });
   }
 
-  private playNewPuzzle(difficulty: Difficulty): void {
-    // Generate a new puzzle with the selected difficulty
-    const puzzle = generatePuzzle(difficulty);
-    stateManager.loadPuzzle(puzzle);
-    this.showGameScreen();
+  private async playNewPuzzle(difficulty: Difficulty): Promise<void> {
+    try {
+      const progress = stateManager.getProgress();
+      const completedIds = progress.completedPuzzles
+        .filter(cp => cp.difficulty === difficulty)
+        .map(cp => cp.puzzleId);
+
+      // Get next uncompleted puzzle
+      const puzzle = await puzzleLoader.getNextPuzzle(difficulty, completedIds);
+
+      if (puzzle) {
+        stateManager.loadPuzzle(puzzle);
+        this.showGameScreen();
+      } else {
+        // All puzzles completed - replay from start
+        const puzzles = await puzzleLoader.getPuzzlesByDifficulty(difficulty);
+        if (puzzles.length > 0) {
+          stateManager.loadPuzzle(puzzles[0]);
+          this.showGameScreen();
+          this.showAllCompletedMessage(difficulty);
+        }
+      }
+    } catch (error) {
+      console.error('Failed to load puzzle:', error);
+      this.showErrorMessage('Failed to load puzzle. Please check your connection and try again.');
+    }
   }
 
   private continuePuzzle(): void {
@@ -540,23 +563,41 @@ export class GameController {
     }, 4000);
   }
 
-  private playNextPuzzle(): void {
+  private async playNextPuzzle(): Promise<void> {
     const state = stateManager.getState();
     if (!state.currentPuzzle) return;
 
-    // Generate a new puzzle with the same difficulty
     const difficulty = state.currentPuzzle.difficulty;
-    const puzzle = generatePuzzle(difficulty);
-    stateManager.loadPuzzle(puzzle);
 
-    // Re-initialize header to reset timer
-    this.destroyGameComponents();
-    this.createGameStructure();
-    this.initializeGameComponents();
-    this.renderGame();
+    try {
+      const progress = stateManager.getProgress();
+      const completedIds = progress.completedPuzzles
+        .filter(cp => cp.difficulty === difficulty)
+        .map(cp => cp.puzzleId);
 
-    if (this.headerRenderer) {
-      this.headerRenderer.showDifficulty(difficulty);
+      // Get next puzzle in sequence
+      const nextPuzzle = await puzzleLoader.getNextPuzzle(difficulty, completedIds);
+
+      if (nextPuzzle) {
+        stateManager.loadPuzzle(nextPuzzle);
+      } else {
+        // All puzzles completed for this difficulty
+        this.showAllPuzzlesCompletedModal(difficulty);
+        return;
+      }
+
+      // Re-initialize components
+      this.destroyGameComponents();
+      this.createGameStructure();
+      this.initializeGameComponents();
+      this.renderGame();
+
+      if (this.headerRenderer) {
+        this.headerRenderer.showDifficulty(difficulty);
+      }
+    } catch (error) {
+      console.error('Failed to load next puzzle:', error);
+      this.showStartScreen();
     }
   }
 
@@ -579,6 +620,85 @@ export class GameController {
     this.headerRenderer = null;
     this.actionBarRenderer = null;
     this.dragDropManager = null;
+  }
+
+  /**
+   * Show modal when all puzzles in difficulty are complete
+   */
+  private async showAllPuzzlesCompletedModal(difficulty: Difficulty): Promise<void> {
+    const overlay = document.createElement('div');
+    overlay.className = 'modal-overlay';
+
+    const modal = document.createElement('div');
+    modal.className = 'modal celebration-modal';
+
+    modal.innerHTML = `
+      <div class="modal-header">
+        <h2 class="modal-title">🎉 All ${difficulty} Puzzles Complete!</h2>
+      </div>
+      <div class="modal-body">
+        <p>Congratulations! You've completed all ${difficulty} level puzzles.</p>
+        <p>Try a different difficulty or replay your favorites from the History screen.</p>
+      </div>
+      <div class="modal-footer">
+        <button class="button-secondary" data-action="replay">Replay ${difficulty}</button>
+        <button class="button-primary" data-action="menu">Back to Menu</button>
+      </div>
+    `;
+
+    overlay.appendChild(modal);
+    document.body.appendChild(overlay);
+
+    modal.querySelector('[data-action="menu"]')?.addEventListener('click', () => {
+      overlay.remove();
+      this.showStartScreen();
+    });
+
+    modal.querySelector('[data-action="replay"]')?.addEventListener('click', async () => {
+      overlay.remove();
+      // Replay first puzzle of this difficulty
+      const puzzles = await puzzleLoader.getPuzzlesByDifficulty(difficulty);
+      if (puzzles.length > 0) {
+        stateManager.loadPuzzle(puzzles[0]);
+        this.destroyGameComponents();
+        this.createGameStructure();
+        this.initializeGameComponents();
+        this.renderGame();
+        if (this.headerRenderer) {
+          this.headerRenderer.showDifficulty(difficulty);
+        }
+      }
+    });
+  }
+
+  /**
+   * Show brief message that all puzzles are completed (less intrusive than modal)
+   */
+  private showAllCompletedMessage(difficulty: Difficulty): void {
+    const message = document.createElement('div');
+    message.className = 'toast-message';
+    message.textContent = `All ${difficulty} puzzles completed! Replaying from start.`;
+    document.body.appendChild(message);
+
+    setTimeout(() => {
+      message.classList.add('fade-out');
+      setTimeout(() => message.remove(), 300);
+    }, 3000);
+  }
+
+  /**
+   * Show error message to user
+   */
+  private showErrorMessage(text: string): void {
+    const message = document.createElement('div');
+    message.className = 'toast-message error';
+    message.textContent = text;
+    document.body.appendChild(message);
+
+    setTimeout(() => {
+      message.classList.add('fade-out');
+      setTimeout(() => message.remove(), 300);
+    }, 5000);
   }
 
   destroy(): void {

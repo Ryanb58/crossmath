@@ -1,5 +1,6 @@
 import { stateManager } from '../state/GameState';
-import { Difficulty } from '../types';
+import { Difficulty, Progress, Puzzle } from '../types';
+import { puzzleLoader } from '../data/PuzzleLoader';
 
 export class StartScreen {
   private container: HTMLElement;
@@ -31,71 +32,133 @@ export class StartScreen {
     }
   }
 
-  render(): void {
+  async render(): Promise<void> {
     const progress = stateManager.getProgress();
     const state = stateManager.getState();
     const hasInProgress = state.currentPuzzle && !state.isComplete;
 
+    // Load all puzzles to show progress
+    try {
+      const allPuzzles = await puzzleLoader.loadAll();
+
+      this.container.innerHTML = `
+        <div class="start-screen">
+          <div class="start-header">
+            <h1 class="game-title">Cross<span class="title-highlight">Math</span></h1>
+            <p class="game-tagline">Logic meets arithmetic</p>
+          </div>
+
+          <div class="start-content">
+            ${hasInProgress ? this.renderContinueSection(state) : ''}
+
+            <div class="new-game-section">
+              <h2 class="section-title">${hasInProgress ? 'New Game' : 'Start Playing'}</h2>
+
+              <div class="difficulty-selector">
+                ${this.renderDifficultyButton('easy', allPuzzles.easy, progress)}
+                ${this.renderDifficultyButton('medium', allPuzzles.medium, progress)}
+                ${this.renderDifficultyButton('hard', allPuzzles.hard, progress)}
+                ${this.renderDifficultyButton('expert', allPuzzles.expert, progress)}
+              </div>
+
+              <button class="play-button">
+                <span class="play-icon">▶</span>
+                <span>Play</span>
+              </button>
+            </div>
+
+            <div class="start-stats">
+              <div class="stat-item">
+                <span class="stat-value">${progress.completedPuzzles.length}</span>
+                <span class="stat-label">Puzzles Solved</span>
+              </div>
+              <div class="stat-item">
+                <span class="stat-value">${progress.totalScore.toLocaleString()}</span>
+                <span class="stat-label">Total Score</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="start-footer">
+            <button class="history-button" aria-label="History">
+              <span>📊</span>
+              <span>History</span>
+            </button>
+            <button class="settings-button" aria-label="Settings">
+              <span>⚙</span>
+              <span>Settings</span>
+            </button>
+          </div>
+        </div>
+      `;
+
+      this.attachEventListeners();
+    } catch (error) {
+      console.error('Failed to load puzzles:', error);
+      // Fallback rendering without progress indicators
+      this.renderFallback(progress);
+    }
+  }
+
+  private renderDifficultyButton(
+    difficulty: Difficulty,
+    puzzles: Puzzle[],
+    progress: Progress
+  ): string {
+    const completed = progress.completedPuzzles
+      .filter(cp => cp.difficulty === difficulty).length;
+    const total = puzzles.length;
+    const isComplete = completed === total;
+    const hasProgress = completed > 0;
+
+    return `
+      <button class="difficulty-option
+                     ${this.selectedDifficulty === difficulty ? 'selected' : ''}
+                     ${isComplete ? 'complete' : ''}"
+              data-difficulty="${difficulty}">
+        <span class="difficulty-name">${this.capitalizeFirst(difficulty)}</span>
+        <span class="difficulty-desc">${this.getDifficultyDesc(difficulty)}</span>
+        <span class="difficulty-progress ${isComplete ? 'complete' : hasProgress ? 'in-progress' : ''}">
+          ${completed}/${total}${isComplete ? ' ✓' : ''}
+        </span>
+      </button>
+    `;
+  }
+
+  private getDifficultyDesc(difficulty: Difficulty): string {
+    switch (difficulty) {
+      case 'easy': return '+ and -';
+      case 'medium': return '+ - ×';
+      case 'hard': return '+ - × ÷';
+      case 'expert': return 'All ops';
+    }
+  }
+
+  private capitalizeFirst(str: string): string {
+    return str.charAt(0).toUpperCase() + str.slice(1);
+  }
+
+  private renderFallback(progress: Progress): void {
+    // Simplified rendering without puzzle loading (emergency fallback)
     this.container.innerHTML = `
       <div class="start-screen">
         <div class="start-header">
           <h1 class="game-title">Cross<span class="title-highlight">Math</span></h1>
           <p class="game-tagline">Logic meets arithmetic</p>
         </div>
-
         <div class="start-content">
-          ${hasInProgress ? this.renderContinueSection(state) : ''}
-
-          <div class="new-game-section">
-            <h2 class="section-title">${hasInProgress ? 'New Game' : 'Start Playing'}</h2>
-
-            <div class="difficulty-selector">
-              <button class="difficulty-option ${this.selectedDifficulty === 'easy' ? 'selected' : ''}" data-difficulty="easy">
-                <span class="difficulty-name">Easy</span>
-                <span class="difficulty-desc">+ and -</span>
-              </button>
-              <button class="difficulty-option ${this.selectedDifficulty === 'medium' ? 'selected' : ''}" data-difficulty="medium">
-                <span class="difficulty-name">Medium</span>
-                <span class="difficulty-desc">+ - ×</span>
-              </button>
-              <button class="difficulty-option ${this.selectedDifficulty === 'hard' ? 'selected' : ''}" data-difficulty="hard">
-                <span class="difficulty-name">Hard</span>
-                <span class="difficulty-desc">+ - × ÷</span>
-              </button>
-            </div>
-
-            <button class="play-button">
-              <span class="play-icon">▶</span>
-              <span>Play</span>
-            </button>
+          <div class="error-message">
+            <p>⚠️ Unable to load puzzles. Please check your connection.</p>
           </div>
-
           <div class="start-stats">
             <div class="stat-item">
               <span class="stat-value">${progress.completedPuzzles.length}</span>
               <span class="stat-label">Puzzles Solved</span>
             </div>
-            <div class="stat-item">
-              <span class="stat-value">${progress.totalScore.toLocaleString()}</span>
-              <span class="stat-label">Total Score</span>
-            </div>
           </div>
-        </div>
-
-        <div class="start-footer">
-          <button class="history-button" aria-label="History">
-            <span>📊</span>
-            <span>History</span>
-          </button>
-          <button class="settings-button" aria-label="Settings">
-            <span>⚙</span>
-            <span>Settings</span>
-          </button>
         </div>
       </div>
     `;
-
-    this.attachEventListeners();
   }
 
   private renderContinueSection(state: any): string {

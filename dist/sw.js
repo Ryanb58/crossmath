@@ -1,8 +1,12 @@
-const CACHE_NAME = 'crossmath-v1.0.0';
+const CACHE_NAME = 'crossmath-v2.0.0';
 const STATIC_CACHE = [
   '/',
   '/index.html',
   '/manifest.json',
+  '/puzzles/easy.json',
+  '/puzzles/medium.json',
+  '/puzzles/hard.json',
+  '/puzzles/expert.json',
 ];
 
 // Install event - cache static assets
@@ -37,6 +41,27 @@ self.addEventListener('activate', (event) => {
 
 // Fetch event - serve from cache, fallback to network
 self.addEventListener('fetch', (event) => {
+  // Special handling for puzzle JSON - network first, fallback to cache
+  if (event.request.url.includes('/puzzles/') && event.request.url.endsWith('.json')) {
+    event.respondWith(
+      fetch(event.request)
+        .then((response) => {
+          // Clone and cache the response
+          const responseToCache = response.clone();
+          caches.open(CACHE_NAME).then((cache) => {
+            cache.put(event.request, responseToCache);
+          });
+          return response;
+        })
+        .catch(() => {
+          // Network failed, try cache
+          return caches.match(event.request);
+        })
+    );
+    return;
+  }
+
+  // Standard cache-first strategy for other resources
   event.respondWith(
     caches.match(event.request).then((response) => {
       if (response) {
