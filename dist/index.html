@@ -3,30 +3,17 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-    <meta name="theme-color" content="#d4a84b" />
-    <meta name="description" content="Cross Math - A logic-based math puzzle game" />
-    <title>Cross Math</title>
-    <link rel="manifest" href="./manifest.json" />
+    <meta name="description" content="CrossMath - A math puzzle game combining crossword-style layouts with arithmetic equations" />
+    <meta name="theme-color" content="#4a90d9" />
+
     <link rel="icon" type="image/svg+xml" href="./icon.svg" />
-    <link rel="apple-touch-icon" href="/icon-192.png" />
-    <script type="module" crossorigin src="./assets/index-eOtpN46S.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-C6ghKyJ9.css">
+    <link rel="manifest" href="./manifest.json" />
+
+    <title>CrossMath</title>
+    <script type="module" crossorigin src="./assets/index-BuTSL5S7.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-i_TMwLNi.css">
   </head>
   <body>
     <div id="app"></div>
-    <script>
-      // Register service worker for PWA support
-      if ('serviceWorker' in navigator) {
-        window.addEventListener('load', () => {
-          navigator.serviceWorker.register('/sw.js')
-            .then(registration => {
-              console.log('Service Worker registered:', registration);
-            })
-            .catch(error => {
-              console.log('Service Worker registration failed:', error);
-            });
-        });
-      }
-    </script>
   </body>
 </html>

@@ -7,6 +7,8 @@ import {
   Settings,
   Progress,
   SaveData,
+  CompletedPuzzle,
+  Difficulty,
 } from '../types';
 import { isEquationValid, isEquationComplete } from '../game/Equation';
 
@@ -48,7 +50,7 @@ export function createDefaultSettings(): Settings {
  */
 export function createDefaultProgress(): Progress {
   return {
-    completedLevels: [],
+    completedPuzzles: [],
     currentLevelId: null,
     totalScore: 0,
     streakDays: 0,
@@ -289,6 +291,60 @@ export class StateManager {
   }
 
   /**
+   * Sort the number pool (unused numbers only)
+   */
+  sortPool(): void {
+    if (!this.state.currentPuzzle) return;
+
+    const pool = this.state.currentPuzzle.numberPool;
+    const usedIndices = new Set(this.state.poolUsage.keys());
+
+    // Collect unused numbers with their indices
+    const unusedNumbers: Array<{ value: number; originalIndex: number }> = [];
+    pool.forEach((value, index) => {
+      if (!usedIndices.has(index)) {
+        unusedNumbers.push({ value, originalIndex: index });
+      }
+    });
+
+    // Sort unused numbers by value
+    unusedNumbers.sort((a, b) => a.value - b.value);
+
+    // Create new pool with sorted unused numbers
+    const newPool = [...pool];
+    const indexMapping = new Map<number, number>(); // old index -> new index
+
+    // Track which indices in newPool are for unused numbers
+    const unusedIndices: number[] = [];
+    pool.forEach((_, index) => {
+      if (!usedIndices.has(index)) {
+        unusedIndices.push(index);
+      }
+    });
+
+    // Place sorted unused numbers back into their positions
+    unusedNumbers.forEach((num, sortedPosition) => {
+      const newIndex = unusedIndices[sortedPosition];
+      newPool[newIndex] = num.value;
+      indexMapping.set(num.originalIndex, newIndex);
+    });
+
+    // Update the pool
+    this.state.currentPuzzle.numberPool = newPool;
+
+    // Update poolUsage to reflect new indices for used numbers
+    const newPoolUsage = new Map<number, string>();
+    for (const [oldIndex, cellKey] of this.state.poolUsage.entries()) {
+      // Used numbers stay at their original positions
+      newPoolUsage.set(oldIndex, cellKey);
+    }
+    this.state.poolUsage = newPoolUsage;
+
+    this.save();
+    this.notify();
+  }
+
+  /**
    * Set drag state
    */
   setDragging(drag: DragState | null): void {
@@ -350,6 +406,33 @@ export class StateManager {
   }
 
   /**
+   * Get completion count for a specific difficulty
+   */
+  getCompletedCountForDifficulty(difficulty: Difficulty): number {
+    return this.progress.completedPuzzles
+      .filter(cp => cp.difficulty === difficulty).length;
+  }
+
+  /**
+   * Check if a specific puzzle has been completed
+   */
+  isPuzzleCompleted(puzzleId: string): boolean {
+    return this.progress.completedPuzzles
+      .some(cp => cp.puzzleId === puzzleId);
+  }
+
+  /**
+   * Get list of completed puzzle IDs for a difficulty
+   */
+  getCompletedPuzzleIds(difficulty?: Difficulty): string[] {
+    const completed = difficulty
+      ? this.progress.completedPuzzles.filter(cp => cp.difficulty === difficulty)
+      : this.progress.completedPuzzles;
+
+    return completed.map(cp => cp.puzzleId);
+  }
+
+  /**
    * Check if puzzle is complete
    */
   private checkCompletion(): void {
@@ -389,14 +472,54 @@ export class StateManager {
       this.state.isComplete = true;
       this.state.score = this.calculateScore();
 
-      // Update progress
-      if (!this.progress.completedLevels.includes(puzzle.id)) {
-        this.progress.completedLevels.push(puzzle.id);
+      // Update progress with detailed completion record
+      const alreadyCompleted = this.progress.completedPuzzles.some(
+        p => p.puzzleId === puzzle.id
+      );
+      if (!alreadyCompleted) {
+        // Create a copy of the puzzle with the solution filled in for history viewing
+        const solvedPuzzle = this.createSolvedPuzzleCopy(puzzle);
+
+        const completedPuzzle: CompletedPuzzle = {
+          puzzleId: puzzle.id,
+          difficulty: puzzle.difficulty,
+          completedAt: Date.now(),
+          timeTaken: Math.floor((Date.now() - this.state.startTime) / 1000),
+          hintsUsed: this.state.hintsUsed,
+          finalScore: this.state.score,
+          puzzle: solvedPuzzle,
+        };
+        this.progress.completedPuzzles.push(completedPuzzle);
         this.progress.totalScore += this.state.score;
       }
 
       this.save();
     }
+  }
+
+  /**
+   * Create a copy of the puzzle with the solution filled in for history viewing
+   */
+  private createSolvedPuzzleCopy(puzzle: Puzzle): Puzzle {
+    // Deep copy the puzzle
+    const solvedPuzzle: Puzzle = {
+      ...puzzle,
+      equations: puzzle.equations.map(eq => ({
+        ...eq,
+        cells: eq.cells.map(cell => {
+          // Fill in blank cells with their solution values
+          if (cell.type === 'number' && cell.value === null) {
+            const key = cellKey(cell.row, cell.col);
+            const solutionValue = puzzle.solution[key];
+            return { ...cell, value: solutionValue };
+          }
+          return { ...cell };
+        }),
+      })),
+      // Clear the number pool since puzzle is solved
+      numberPool: [],
+    };
+    return solvedPuzzle;
   }
 
   /**
@@ -455,13 +578,31 @@ export class StateManager {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return;
 
-      const data: SaveData = JSON.parse(raw);
+      const data = JSON.parse(raw);
 
       if (data.settings) {
         this.settings = { ...createDefaultSettings(), ...data.settings };
       }
 
       if (data.progress) {
+        // Migrate from old completedLevels format to new completedPuzzles format
+        if (data.progress.completedLevels && !data.progress.completedPuzzles) {
+          const oldLevels: string[] = data.progress.completedLevels;
+          const avgScore = oldLevels.length > 0
+            ? Math.floor((data.progress.totalScore || 0) / oldLevels.length)
+            : 0;
+
+          data.progress.completedPuzzles = oldLevels.map((puzzleId: string) => ({
+            puzzleId,
+            difficulty: 'medium' as const, // Unknown, default to medium
+            completedAt: 0,                 // Unknown timestamp
+            timeTaken: 0,                   // Unknown time
+            hintsUsed: 0,                   // Unknown hints
+            finalScore: avgScore,           // Distribute total score evenly
+          }));
+          delete data.progress.completedLevels;
+        }
+
         this.progress = { ...createDefaultProgress(), ...data.progress };
       }
     } catch (e) {

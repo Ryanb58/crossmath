@@ -1,0 +1,283 @@
+/* History Screen Styles */
+
+.history-screen {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-color);
+}
+
+.history-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--spacing-md) var(--spacing-lg);
+  border-bottom: 1px solid var(--button-border);
+  background: var(--bg-secondary);
+}
+
+.history-back-button {
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: 2px solid var(--button-border);
+  border-radius: var(--radius-md);
+  color: var(--text-color);
+  font-size: 1.25rem;
+  cursor: pointer;
+  transition: background-color 0.15s, border-color 0.15s;
+}
+
+.history-back-button:hover {
+  background: var(--button-hover);
+  border-color: var(--accent-color);
+}
+
+.history-back-button:active {
+  transform: scale(0.95);
+}
+
+.history-title {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--text-color);
+  margin: 0;
+}
+
+.history-header-spacer {
+  width: 40px;
+}
+
+/* Content Area */
+.history-content {
+  flex: 1;
+  overflow-y: auto;
+  padding: var(--spacing-lg);
+}
+
+/* Empty State */
+.history-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: var(--spacing-xl);
+  min-height: 300px;
+}
+
+.empty-icon {
+  font-size: 4rem;
+  margin-bottom: var(--spacing-lg);
+  opacity: 0.5;
+}
+
+.empty-title {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--text-color);
+  margin: 0 0 var(--spacing-sm);
+}
+
+.empty-message {
+  font-size: 0.875rem;
+  color: var(--text-muted);
+  margin: 0;
+}
+
+/* Puzzle List */
+.history-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+  max-width: 500px;
+  margin: 0 auto;
+}
+
+/* Puzzle Entry Card */
+.history-entry {
+  background: var(--bg-secondary);
+  border: 1px solid var(--button-border);
+  border-radius: var(--radius-lg);
+  padding: var(--spacing-md);
+  animation: fade-in 0.3s ease-out backwards;
+  transition: transform 0.15s, border-color 0.15s, box-shadow 0.15s;
+}
+
+.history-entry.clickable {
+  cursor: pointer;
+}
+
+.history-entry.clickable:hover {
+  border-color: var(--accent-color);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  transform: translateY(-2px);
+}
+
+.history-entry.clickable:active {
+  transform: translateY(0);
+}
+
+.entry-view-hint {
+  margin-top: var(--spacing-sm);
+  font-size: 0.75rem;
+  color: var(--accent-color);
+  text-align: center;
+  opacity: 0.8;
+}
+
+.history-entry:nth-child(1) { animation-delay: 0s; }
+.history-entry:nth-child(2) { animation-delay: 0.05s; }
+.history-entry:nth-child(3) { animation-delay: 0.1s; }
+.history-entry:nth-child(4) { animation-delay: 0.15s; }
+.history-entry:nth-child(5) { animation-delay: 0.2s; }
+
+.entry-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--spacing-sm);
+}
+
+.entry-difficulty {
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  padding: var(--spacing-xs) var(--spacing-sm);
+  border-radius: var(--radius-sm);
+  color: white;
+}
+
+.entry-difficulty.difficulty-easy {
+  background: #4CAF50;
+}
+
+.entry-difficulty.difficulty-medium {
+  background: #FF9800;
+}
+
+.entry-difficulty.difficulty-hard {
+  background: #F44336;
+}
+
+.entry-difficulty.difficulty-expert {
+  background: #9C27B0;
+}
+
+.entry-date {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.entry-stats {
+  display: flex;
+  gap: var(--spacing-lg);
+}
+
+.entry-stat {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+}
+
+.entry-stat .stat-icon {
+  font-size: 0.875rem;
+  opacity: 0.7;
+}
+
+.entry-stat .stat-value {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--text-color);
+}
+
+/* Summary Footer */
+.history-summary {
+  display: flex;
+  justify-content: center;
+  gap: var(--spacing-xl);
+  padding: var(--spacing-lg);
+  background: var(--bg-secondary);
+  border-top: 1px solid var(--button-border);
+}
+
+.summary-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--spacing-xs);
+}
+
+.summary-value {
+  font-size: 1.5rem;
+  font-weight: 800;
+  color: var(--text-color);
+}
+
+.summary-label {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+/* History View Header (for viewing completed puzzles) */
+.history-view-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--spacing-md) var(--spacing-lg);
+  background: var(--bg-secondary);
+  border-bottom: 1px solid var(--button-border);
+}
+
+.history-view-info {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-md);
+}
+
+.history-view-date {
+  font-size: 0.875rem;
+  color: var(--text-muted);
+}
+
+.history-view-stats {
+  display: flex;
+  gap: var(--spacing-md);
+  font-size: 0.875rem;
+  color: var(--text-color);
+}
+
+/* Responsive */
+@media (max-width: 400px) {
+  .history-header {
+    padding: var(--spacing-sm) var(--spacing-md);
+  }
+
+  .history-content {
+    padding: var(--spacing-md);
+  }
+
+  .entry-stats {
+    gap: var(--spacing-md);
+    flex-wrap: wrap;
+  }
+
+  .summary-value {
+    font-size: 1.25rem;
+  }
+
+  .history-view-header {
+    flex-wrap: wrap;
+    gap: var(--spacing-sm);
+  }
+
+  .history-view-stats {
+    width: 100%;
+    justify-content: center;
+  }
+}

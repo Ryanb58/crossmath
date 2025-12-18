@@ -1,15 +1,16 @@
 import { stateManager } from './state/GameState';
 import { buildVisualGrid } from './game/Puzzle';
+import { puzzleLoader } from './data/PuzzleLoader';
 import { GridRenderer } from './ui/GridRenderer';
 import { NumberPoolRenderer } from './ui/NumberPoolRenderer';
 import { HeaderRenderer } from './ui/HeaderRenderer';
 import { ActionBarRenderer } from './ui/ActionBarRenderer';
 import { DragDropManager } from './ui/DragDropManager';
 import { StartScreen } from './ui/StartScreen';
-import { puzzles, getPuzzleById } from './data/puzzles';
-import { GameState } from './types';
+import { HistoryScreen } from './ui/HistoryScreen';
+import { GameState, Difficulty, CompletedPuzzle } from './types';
 
-type Screen = 'start' | 'game';
+type Screen = 'start' | 'game' | 'history';
 
 export class GameController {
   private currentScreen: Screen = 'start';
@@ -17,6 +18,9 @@ export class GameController {
 
   // Start screen
   private startScreen: StartScreen | null = null;
+
+  // History screen
+  private historyScreen: HistoryScreen | null = null;
 
   // Game screen components
   private gridRenderer: GridRenderer | null = null;
@@ -45,37 +49,60 @@ export class GameController {
   private showStartScreen(): void {
     this.currentScreen = 'start';
     this.destroyGameComponents();
+    this.destroyHistoryScreen();
 
     this.appContainer.innerHTML = '<div id="start-container"></div>';
     const container = document.getElementById('start-container')!;
 
     this.startScreen = new StartScreen(container, {
-      onPlayPuzzle: (puzzleId) => this.playPuzzle(puzzleId),
+      onPlay: (difficulty) => this.playNewPuzzle(difficulty),
+      onContinue: () => this.continuePuzzle(),
       onSettings: () => this.showSettingsModal(),
+      onHistory: () => this.showHistoryScreen(),
     });
 
-    this.startScreen.render();
+    this.startScreen.render().catch(error => {
+      console.error('Failed to render start screen:', error);
+    });
   }
 
-  private playPuzzle(puzzleId: string): void {
-    const puzzle = getPuzzleById(puzzleId);
-    if (!puzzle) {
-      console.error('Puzzle not found:', puzzleId);
-      return;
-    }
+  private async playNewPuzzle(difficulty: Difficulty): Promise<void> {
+    try {
+      const progress = stateManager.getProgress();
+      const completedIds = progress.completedPuzzles
+        .filter(cp => cp.difficulty === difficulty)
+        .map(cp => cp.puzzleId);
 
-    // Check if we're resuming the same puzzle
-    const state = stateManager.getState();
-    if (state.currentPuzzle?.id !== puzzleId) {
-      stateManager.loadPuzzle(puzzle);
-    }
+      // Get next uncompleted puzzle
+      const puzzle = await puzzleLoader.getNextPuzzle(difficulty, completedIds);
 
+      if (puzzle) {
+        stateManager.loadPuzzle(puzzle);
+        this.showGameScreen();
+      } else {
+        // All puzzles completed - replay from start
+        const puzzles = await puzzleLoader.getPuzzlesByDifficulty(difficulty);
+        if (puzzles.length > 0) {
+          stateManager.loadPuzzle(puzzles[0]);
+          this.showGameScreen();
+          this.showAllCompletedMessage(difficulty);
+        }
+      }
+    } catch (error) {
+      console.error('Failed to load puzzle:', error);
+      this.showErrorMessage('Failed to load puzzle. Please check your connection and try again.');
+    }
+  }
+
+  private continuePuzzle(): void {
+    // Just show the game screen - puzzle is already loaded
     this.showGameScreen();
   }
 
   private showGameScreen(): void {
     this.currentScreen = 'game';
     this.destroyStartScreen();
+    this.destroyHistoryScreen();
     this.createGameStructure();
     this.initializeGameComponents();
     this.renderGame();
@@ -84,6 +111,112 @@ export class GameController {
     const state = stateManager.getState();
     if (state.currentPuzzle && this.headerRenderer) {
       this.headerRenderer.showDifficulty(state.currentPuzzle.difficulty);
+    }
+  }
+
+  private showHistoryScreen(): void {
+    this.currentScreen = 'history';
+    this.destroyStartScreen();
+    this.destroyGameComponents();
+
+    this.appContainer.innerHTML = '<div id="history-container"></div>';
+    const container = document.getElementById('history-container')!;
+
+    this.historyScreen = new HistoryScreen(container, {
+      onBack: () => this.showStartScreen(),
+      onViewPuzzle: (puzzle) => this.viewCompletedPuzzle(puzzle),
+    });
+
+    this.historyScreen.render();
+  }
+
+  private viewCompletedPuzzle(completedPuzzle: CompletedPuzzle): void {
+    if (!completedPuzzle.puzzle) return;
+
+    this.currentScreen = 'game';
+    this.destroyStartScreen();
+    this.destroyHistoryScreen();
+
+    // Create a read-only view structure
+    this.appContainer.innerHTML = `
+      <div class="history-view-header">
+        <button class="history-back-button" aria-label="Back">←</button>
+        <div class="history-view-info">
+          <span class="difficulty-badge difficulty-${completedPuzzle.difficulty}">${completedPuzzle.difficulty}</span>
+          <span class="history-view-date">${this.formatHistoryDate(completedPuzzle.completedAt)}</span>
+        </div>
+        <div class="history-view-stats">
+          <span>⏱ ${this.formatHistoryTime(completedPuzzle.timeTaken)}</span>
+          <span>⭐ ${completedPuzzle.finalScore}</span>
+        </div>
+      </div>
+      <div id="game-container">
+        <div id="grid-container"></div>
+      </div>
+    `;
+
+    const gameContainer = document.getElementById('game-container');
+    if (gameContainer) {
+      gameContainer.style.cssText = `
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: var(--spacing-lg);
+        padding: var(--spacing-lg);
+        max-width: 800px;
+        margin: 0 auto;
+      `;
+    }
+
+    // Render the solved puzzle grid (read-only)
+    const gridContainer = document.getElementById('grid-container')!;
+    this.gridRenderer = new GridRenderer(gridContainer);
+    const visualGrid = buildVisualGrid(completedPuzzle.puzzle);
+
+    // Create a mock game state for rendering
+    const mockState: GameState = {
+      currentPuzzle: completedPuzzle.puzzle,
+      placements: new Map(),
+      poolUsage: new Map(),
+      dragging: null,
+      moveHistory: [],
+      hintsUsed: completedPuzzle.hintsUsed,
+      hintsRemaining: 0,
+      startTime: 0,
+      score: completedPuzzle.finalScore,
+      isComplete: true,
+    };
+
+    this.gridRenderer.render(visualGrid, mockState);
+
+    // Add back button handler
+    const backBtn = this.appContainer.querySelector('.history-back-button');
+    backBtn?.addEventListener('click', () => {
+      this.destroyGameComponents();
+      this.showHistoryScreen();
+    });
+  }
+
+  private formatHistoryDate(timestamp: number): string {
+    if (timestamp === 0) return '';
+    const date = new Date(timestamp);
+    return date.toLocaleDateString(undefined, {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+    });
+  }
+
+  private formatHistoryTime(seconds: number): string {
+    const mins = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    return `${mins}:${secs.toString().padStart(2, '0')}`;
+  }
+
+  private destroyHistoryScreen(): void {
+    if (this.historyScreen) {
+      this.historyScreen.destroy();
+      this.historyScreen = null;
     }
   }
 
@@ -187,23 +320,7 @@ export class GameController {
   }
 
   private handleSort(): void {
-    const state = stateManager.getState();
-    if (!state.currentPuzzle || !this.poolRenderer) return;
-
-    const unusedIndices: number[] = [];
-    state.currentPuzzle.numberPool.forEach((_: number, index: number) => {
-      if (!state.poolUsage.has(index)) {
-        unusedIndices.push(index);
-      }
-    });
-
-    unusedIndices.sort((a, b) => {
-      const valA = state.currentPuzzle!.numberPool[a];
-      const valB = state.currentPuzzle!.numberPool[b];
-      return valA - valB;
-    });
-
-    this.poolRenderer.render(state);
+    stateManager.sortPool();
   }
 
   private handleUndo(): void {
@@ -213,7 +330,7 @@ export class GameController {
   private handleHint(): void {
     const hint = stateManager.getHint();
     if (hint && this.gridRenderer) {
-      this.gridRenderer.animatePlacement(hint.cellKey);
+      this.gridRenderer.highlightHint(hint.cellKey);
       this.showHintMessage(hint.cellKey, hint.value);
     }
   }
@@ -272,9 +389,15 @@ export class GameController {
         <div class="setting-group">
           <label class="setting-label">Division Sign</label>
           <div class="setting-options">
-            <button class="setting-option ${document.body.dataset.divisionSign !== ':' ? 'active' : ''}" data-division-sign="÷">÷</button>
+            <button class="setting-option ${!document.body.dataset.divisionSign || document.body.dataset.divisionSign === '÷' ? 'active' : ''}" data-division-sign="÷">÷</button>
             <button class="setting-option ${document.body.dataset.divisionSign === ':' ? 'active' : ''}" data-division-sign=":">:</button>
+            <button class="setting-option ${document.body.dataset.divisionSign === '/' ? 'active' : ''}" data-division-sign="/">/</button>
           </div>
+        </div>
+        <div class="setting-group">
+          <label class="setting-label">Advanced</label>
+          <button class="hard-refresh-button">Hard Refresh App</button>
+          <div class="setting-help">Clears cache and reloads the app (requires internet connection)</div>
         </div>
       </div>
     `;
@@ -314,11 +437,62 @@ export class GameController {
         }
       });
     });
+
+    // Hard refresh button
+    const hardRefreshBtn = modal.querySelector('.hard-refresh-button');
+    hardRefreshBtn?.addEventListener('click', () => {
+      this.handleHardRefresh(overlay);
+    });
+  }
+
+  private async handleHardRefresh(overlay: HTMLElement): Promise<void> {
+    // Check if online
+    if (!navigator.onLine) {
+      alert('You must be online to perform a hard refresh. Please connect to the internet and try again.');
+      return;
+    }
+
+    // Show confirmation dialog
+    const confirmed = confirm(
+      'Hard Refresh will clear all cached data and reload the app. This requires an active internet connection.\n\n' +
+      'Your game progress will be preserved, but you may lose any unsaved settings.\n\n' +
+      'Continue with hard refresh?'
+    );
+
+    if (!confirmed) {
+      return;
+    }
+
+    try {
+      // Clear all caches if service worker is available
+      if ('caches' in window) {
+        const cacheNames = await caches.keys();
+        await Promise.all(cacheNames.map(name => caches.delete(name)));
+      }
+
+      // Close the modal
+      overlay.remove();
+
+      // Force reload from server
+      window.location.reload();
+    } catch (error) {
+      console.error('Error during hard refresh:', error);
+      alert('Failed to clear cache. Please try refreshing your browser manually.');
+    }
   }
 
   private showCompletionScreen(state: GameState): void {
     // Prevent showing multiple completion screens
     if (document.querySelector('.completion-overlay')) return;
+
+    // Stop the timer
+    this.headerRenderer?.stopTimer();
+
+    // Trigger celebration animation on grid
+    this.gridRenderer?.celebrateCompletion();
+
+    // Create confetti
+    this.createConfetti();
 
     const overlay = document.createElement('div');
     overlay.className = 'completion-overlay';
@@ -339,7 +513,7 @@ export class GameController {
         </div>
         <div class="completion-stat">
           <span class="stat-label">Score</span>
-          <span class="stat-value">${state.score}</span>
+          <span class="stat-value">${state.score.toLocaleString()}</span>
         </div>
         <div class="completion-stat">
           <span class="stat-label">Hints Used</span>
@@ -362,24 +536,67 @@ export class GameController {
 
     content.querySelector('[data-action="next"]')?.addEventListener('click', () => {
       overlay.remove();
-      this.loadNextPuzzle();
+      this.playNextPuzzle();
     });
   }
 
-  private loadNextPuzzle(): void {
+  private createConfetti(): void {
+    const container = document.createElement('div');
+    container.className = 'confetti-container';
+    document.body.appendChild(container);
+
+    const colors = ['#4a90d9', '#4caf50', '#ff9800', '#e91e63', '#9c27b0'];
+
+    for (let i = 0; i < 50; i++) {
+      const confetti = document.createElement('div');
+      confetti.className = 'confetti';
+      confetti.style.left = `${Math.random() * 100}%`;
+      confetti.style.animationDelay = `${Math.random() * 0.5}s`;
+      confetti.style.animationDuration = `${2 + Math.random() * 2}s`;
+      confetti.style.background = colors[Math.floor(Math.random() * colors.length)];
+      container.appendChild(confetti);
+    }
+
+    // Clean up after animation
+    setTimeout(() => {
+      container.remove();
+    }, 4000);
+  }
+
+  private async playNextPuzzle(): Promise<void> {
     const state = stateManager.getState();
     if (!state.currentPuzzle) return;
 
-    const currentIndex = puzzles.findIndex(p => p.id === state.currentPuzzle!.id);
-    const nextPuzzle = puzzles[currentIndex + 1];
+    const difficulty = state.currentPuzzle.difficulty;
 
-    if (nextPuzzle) {
-      stateManager.loadPuzzle(nextPuzzle);
-      if (this.headerRenderer) {
-        this.headerRenderer.showDifficulty(nextPuzzle.difficulty);
+    try {
+      const progress = stateManager.getProgress();
+      const completedIds = progress.completedPuzzles
+        .filter(cp => cp.difficulty === difficulty)
+        .map(cp => cp.puzzleId);
+
+      // Get next puzzle in sequence
+      const nextPuzzle = await puzzleLoader.getNextPuzzle(difficulty, completedIds);
+
+      if (nextPuzzle) {
+        stateManager.loadPuzzle(nextPuzzle);
+      } else {
+        // All puzzles completed for this difficulty
+        this.showAllPuzzlesCompletedModal(difficulty);
+        return;
       }
-    } else {
-      // No more puzzles, go back to menu
+
+      // Re-initialize components
+      this.destroyGameComponents();
+      this.createGameStructure();
+      this.initializeGameComponents();
+      this.renderGame();
+
+      if (this.headerRenderer) {
+        this.headerRenderer.showDifficulty(difficulty);
+      }
+    } catch (error) {
+      console.error('Failed to load next puzzle:', error);
       this.showStartScreen();
     }
   }
@@ -405,8 +622,88 @@ export class GameController {
     this.dragDropManager = null;
   }
 
+  /**
+   * Show modal when all puzzles in difficulty are complete
+   */
+  private async showAllPuzzlesCompletedModal(difficulty: Difficulty): Promise<void> {
+    const overlay = document.createElement('div');
+    overlay.className = 'modal-overlay';
+
+    const modal = document.createElement('div');
+    modal.className = 'modal celebration-modal';
+
+    modal.innerHTML = `
+      <div class="modal-header">
+        <h2 class="modal-title">🎉 All ${difficulty} Puzzles Complete!</h2>
+      </div>
+      <div class="modal-body">
+        <p>Congratulations! You've completed all ${difficulty} level puzzles.</p>
+        <p>Try a different difficulty or replay your favorites from the History screen.</p>
+      </div>
+      <div class="modal-footer">
+        <button class="button-secondary" data-action="replay">Replay ${difficulty}</button>
+        <button class="button-primary" data-action="menu">Back to Menu</button>
+      </div>
+    `;
+
+    overlay.appendChild(modal);
+    document.body.appendChild(overlay);
+
+    modal.querySelector('[data-action="menu"]')?.addEventListener('click', () => {
+      overlay.remove();
+      this.showStartScreen();
+    });
+
+    modal.querySelector('[data-action="replay"]')?.addEventListener('click', async () => {
+      overlay.remove();
+      // Replay first puzzle of this difficulty
+      const puzzles = await puzzleLoader.getPuzzlesByDifficulty(difficulty);
+      if (puzzles.length > 0) {
+        stateManager.loadPuzzle(puzzles[0]);
+        this.destroyGameComponents();
+        this.createGameStructure();
+        this.initializeGameComponents();
+        this.renderGame();
+        if (this.headerRenderer) {
+          this.headerRenderer.showDifficulty(difficulty);
+        }
+      }
+    });
+  }
+
+  /**
+   * Show brief message that all puzzles are completed (less intrusive than modal)
+   */
+  private showAllCompletedMessage(difficulty: Difficulty): void {
+    const message = document.createElement('div');
+    message.className = 'toast-message';
+    message.textContent = `All ${difficulty} puzzles completed! Replaying from start.`;
+    document.body.appendChild(message);
+
+    setTimeout(() => {
+      message.classList.add('fade-out');
+      setTimeout(() => message.remove(), 300);
+    }, 3000);
+  }
+
+  /**
+   * Show error message to user
+   */
+  private showErrorMessage(text: string): void {
+    const message = document.createElement('div');
+    message.className = 'toast-message error';
+    message.textContent = text;
+    document.body.appendChild(message);
+
+    setTimeout(() => {
+      message.classList.add('fade-out');
+      setTimeout(() => message.remove(), 300);
+    }, 5000);
+  }
+
   destroy(): void {
     this.destroyStartScreen();
+    this.destroyHistoryScreen();
     this.destroyGameComponents();
   }
 }

@@ -22,6 +22,7 @@ export class GridRenderer {
     // Set CSS Grid dimensions
     this.gridElement.style.gridTemplateColumns = `repeat(${visualGrid.width}, 1fr)`;
     this.gridElement.style.gridTemplateRows = `repeat(${visualGrid.height}, 1fr)`;
+    this.gridElement.style.setProperty('--grid-cols', visualGrid.width.toString());
 
     // Render each cell
     visualGrid.cells.forEach((cell, key) => {
@@ -163,6 +164,39 @@ export class GridRenderer {
         cellElement.classList.remove('placing');
       }, 300);
     }
+  }
+
+  highlightHint(cellKey: string): void {
+    if (!this.gridElement) return;
+
+    // Remove any existing hint highlights
+    this.gridElement.querySelectorAll('.hint-highlight').forEach(el => {
+      el.classList.remove('hint-highlight');
+    });
+
+    const cellElement = this.gridElement.querySelector(`[data-cell-key="${cellKey}"]`);
+    if (cellElement) {
+      cellElement.classList.add('hint-highlight');
+      // Auto-remove after 3 seconds
+      setTimeout(() => {
+        cellElement.classList.remove('hint-highlight');
+      }, 3000);
+    }
+  }
+
+  celebrateCompletion(): void {
+    if (!this.gridElement) return;
+
+    // Add celebration animation to all cells
+    const cells = this.gridElement.querySelectorAll('.cell');
+    cells.forEach((cell, index) => {
+      setTimeout(() => {
+        cell.classList.add('celebrating');
+        setTimeout(() => {
+          cell.classList.remove('celebrating');
+        }, 500);
+      }, index * 30);
+    });
   }
 
   animateInvalid(cellKey: string): void {

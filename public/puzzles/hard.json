@@ -1,0 +1,154 @@
+[
+  {
+    "id": "hard-001",
+    "difficulty": "hard",
+    "width": 5,
+    "height": 7,
+    "equations": [
+      {
+        "id": "h1",
+        "direction": "horizontal",
+        "cells": [
+          { "row": 0, "col": 0, "type": "number", "value": 12 },
+          { "row": 0, "col": 1, "type": "operator", "value": "÷" },
+          { "row": 0, "col": 2, "type": "number", "value": null },
+          { "row": 0, "col": 3, "type": "equals" },
+          { "row": 0, "col": 4, "type": "result", "value": 4 }
+        ],
+        "result": 4
+      },
+      {
+        "id": "v1",
+        "direction": "vertical",
+        "cells": [
+          { "row": 0, "col": 2, "type": "number", "value": null },
+          { "row": 1, "col": 2, "type": "operator", "value": "-" },
+          { "row": 2, "col": 2, "type": "number", "value": 1 },
+          { "row": 3, "col": 2, "type": "equals" },
+          { "row": 4, "col": 2, "type": "result", "value": 2 }
+        ],
+        "result": 2
+      },
+      {
+        "id": "h2",
+        "direction": "horizontal",
+        "cells": [
+          { "row": 2, "col": 0, "type": "number", "value": null },
+          { "row": 2, "col": 1, "type": "operator", "value": "+" },
+          { "row": 2, "col": 2, "type": "number", "value": 1 },
+          { "row": 2, "col": 3, "type": "equals" },
+          { "row": 2, "col": 4, "type": "result", "value": 10 }
+        ],
+        "result": 10
+      },
+      {
+        "id": "v2",
+        "direction": "vertical",
+        "cells": [
+          { "row": 2, "col": 0, "type": "number", "value": null },
+          { "row": 3, "col": 0, "type": "operator", "value": "×" },
+          { "row": 4, "col": 0, "type": "number", "value": null },
+          { "row": 5, "col": 0, "type": "equals" },
+          { "row": 6, "col": 0, "type": "result", "value": 18 }
+        ],
+        "result": 18
+      },
+      {
+        "id": "h3",
+        "direction": "horizontal",
+        "cells": [
+          { "row": 4, "col": 0, "type": "number", "value": null },
+          { "row": 4, "col": 1, "type": "operator", "value": "+" },
+          { "row": 4, "col": 2, "type": "number", "value": 5 },
+          { "row": 4, "col": 3, "type": "equals" },
+          { "row": 4, "col": 4, "type": "result", "value": 7 }
+        ],
+        "result": 7
+      }
+    ],
+    "numberPool": [3, 9, 2],
+    "givenCells": [],
+    "solution": {
+      "0,2": 3,
+      "2,0": 9,
+      "4,0": 2
+    },
+    "metadata": {
+      "stage": 1,
+      "author": "manual",
+      "title": "Division Challenge",
+      "description": "Complex intersections with division"
+    }
+  },
+  {
+    "id": "hard-002",
+    "difficulty": "hard",
+    "width": 7,
+    "height": 7,
+    "equations": [
+      {
+        "id": "h1",
+        "direction": "horizontal",
+        "cells": [
+          { "row": 3, "col": 0, "type": "number", "value": null },
+          { "row": 3, "col": 1, "type": "operator", "value": "+" },
+          { "row": 3, "col": 2, "type": "number", "value": null },
+          { "row": 3, "col": 3, "type": "operator", "value": "-" },
+          { "row": 3, "col": 4, "type": "number", "value": null },
+          { "row": 3, "col": 5, "type": "equals" },
+          { "row": 3, "col": 6, "type": "result", "value": 10 }
+        ],
+        "result": 10
+      },
+      {
+        "id": "v1",
+        "direction": "vertical",
+        "cells": [
+          { "row": 1, "col": 0, "type": "number", "value": 15 },
+          { "row": 2, "col": 0, "type": "operator", "value": "-" },
+          { "row": 3, "col": 0, "type": "number", "value": null },
+          { "row": 4, "col": 0, "type": "equals" },
+          { "row": 5, "col": 0, "type": "result", "value": 9 }
+        ],
+        "result": 9
+      },
+      {
+        "id": "v2",
+        "direction": "vertical",
+        "cells": [
+          { "row": 1, "col": 2, "type": "number", "value": 2 },
+          { "row": 2, "col": 2, "type": "operator", "value": "+" },
+          { "row": 3, "col": 2, "type": "number", "value": null },
+          { "row": 4, "col": 2, "type": "equals" },
+          { "row": 5, "col": 2, "type": "result", "value": 10 }
+        ],
+        "result": 10
+      },
+      {
+        "id": "v3",
+        "direction": "vertical",
+        "cells": [
+          { "row": 1, "col": 4, "type": "number", "value": 20 },
+          { "row": 2, "col": 4, "type": "operator", "value": "÷" },
+          { "row": 3, "col": 4, "type": "number", "value": null },
+          { "row": 4, "col": 4, "type": "equals" },
+          { "row": 5, "col": 4, "type": "result", "value": 5 }
+        ],
+        "result": 5
+      }
+    ],
+    "numberPool": [6, 8, 4],
+    "givenCells": [],
+    "solution": {
+      "3,0": 6,
+      "3,2": 8,
+      "3,4": 4
+    },
+    "metadata": {
+      "stage": 2,
+      "author": "manual",
+      "title": "Cross Pattern",
+      "description": "Complex cross with three intersections"
+    }
+  }
+]

@@ -97,8 +97,18 @@ export interface Settings {
   soundEnabled: boolean;
 }
 
+export interface CompletedPuzzle {
+  puzzleId: string;
+  difficulty: Difficulty;
+  completedAt: number;      // timestamp
+  timeTaken: number;        // seconds
+  hintsUsed: number;
+  finalScore: number;
+  puzzle?: Puzzle;          // The solved puzzle for viewing in history
+}
+
 export interface Progress {
-  completedLevels: string[];
+  completedPuzzles: CompletedPuzzle[];
   currentLevelId: string | null;
   totalScore: number;
   streakDays: number;

@@ -1,0 +1,177 @@
+[
+  {
+    "id": "expert-001",
+    "difficulty": "expert",
+    "width": 9,
+    "height": 9,
+    "equations": [
+      {
+        "id": "h1",
+        "direction": "horizontal",
+        "cells": [
+          { "row": 1, "col": 2, "type": "number", "value": 48 },
+          { "row": 1, "col": 3, "type": "operator", "value": "÷" },
+          { "row": 1, "col": 4, "type": "number", "value": null },
+          { "row": 1, "col": 5, "type": "equals" },
+          { "row": 1, "col": 6, "type": "result", "value": 6 }
+        ],
+        "result": 6
+      },
+      {
+        "id": "h2",
+        "direction": "horizontal",
+        "cells": [
+          { "row": 3, "col": 0, "type": "number", "value": null },
+          { "row": 3, "col": 1, "type": "operator", "value": "×" },
+          { "row": 3, "col": 2, "type": "number", "value": 3 },
+          { "row": 3, "col": 3, "type": "operator", "value": "-" },
+          { "row": 3, "col": 4, "type": "number", "value": null },
+          { "row": 3, "col": 5, "type": "equals" },
+          { "row": 3, "col": 6, "type": "result", "value": 30 }
+        ],
+        "result": 30
+      },
+      {
+        "id": "h3",
+        "direction": "horizontal",
+        "cells": [
+          { "row": 5, "col": 2, "type": "number", "value": null },
+          { "row": 5, "col": 3, "type": "operator", "value": "+" },
+          { "row": 5, "col": 4, "type": "number", "value": null },
+          { "row": 5, "col": 5, "type": "equals" },
+          { "row": 5, "col": 6, "type": "result", "value": 35 }
+        ],
+        "result": 35
+      },
+      {
+        "id": "v1",
+        "direction": "vertical",
+        "cells": [
+          { "row": 3, "col": 0, "type": "number", "value": null },
+          { "row": 4, "col": 0, "type": "operator", "value": "+" },
+          { "row": 5, "col": 0, "type": "number", "value": 15 },
+          { "row": 6, "col": 0, "type": "equals" },
+          { "row": 7, "col": 0, "type": "result", "value": 30 }
+        ],
+        "result": 30
+      },
+      {
+        "id": "v2",
+        "direction": "vertical",
+        "cells": [
+          { "row": 1, "col": 4, "type": "number", "value": null },
+          { "row": 2, "col": 4, "type": "operator", "value": "×" },
+          { "row": 3, "col": 4, "type": "number", "value": null },
+          { "row": 4, "col": 4, "type": "operator", "value": "÷" },
+          { "row": 5, "col": 4, "type": "number", "value": null },
+          { "row": 6, "col": 4, "type": "equals" },
+          { "row": 7, "col": 4, "type": "result", "value": 6 }
+        ],
+        "result": 6
+      }
+    ],
+    "numberPool": [8, 15, 18, 27],
+    "givenCells": [],
+    "solution": {
+      "1,4": 8,
+      "3,0": 15,
+      "3,4": 18,
+      "5,4": 27
+    },
+    "metadata": {
+      "stage": 1,
+      "author": "manual",
+      "title": "Expert Grid",
+      "description": "Large grid with complex operations"
+    }
+  },
+  {
+    "id": "expert-002",
+    "difficulty": "expert",
+    "width": 11,
+    "height": 9,
+    "equations": [
+      {
+        "id": "h1",
+        "direction": "horizontal",
+        "cells": [
+          { "row": 2, "col": 1, "type": "number", "value": 72 },
+          { "row": 2, "col": 2, "type": "operator", "value": "÷" },
+          { "row": 2, "col": 3, "type": "number", "value": null },
+          { "row": 2, "col": 4, "type": "operator", "value": "+" },
+          { "row": 2, "col": 5, "type": "number", "value": 6 },
+          { "row": 2, "col": 6, "type": "equals" },
+          { "row": 2, "col": 7, "type": "result", "value": 15 }
+        ],
+        "result": 15
+      },
+      {
+        "id": "h2",
+        "direction": "horizontal",
+        "cells": [
+          { "row": 4, "col": 3, "type": "number", "value": null },
+          { "row": 4, "col": 4, "type": "operator", "value": "×" },
+          { "row": 4, "col": 5, "type": "number", "value": 6 },
+          { "row": 4, "col": 6, "type": "operator", "value": "-" },
+          { "row": 4, "col": 7, "type": "number", "value": null },
+          { "row": 4, "col": 8, "type": "equals" },
+          { "row": 4, "col": 9, "type": "result", "value": 32 }
+        ],
+        "result": 32
+      },
+      {
+        "id": "h3",
+        "direction": "horizontal",
+        "cells": [
+          { "row": 6, "col": 1, "type": "number", "value": null },
+          { "row": 6, "col": 2, "type": "operator", "value": "+" },
+          { "row": 6, "col": 3, "type": "number", "value": null },
+          { "row": 6, "col": 4, "type": "equals" },
+          { "row": 6, "col": 5, "type": "result", "value": 15 }
+        ],
+        "result": 15
+      },
+      {
+        "id": "v1",
+        "direction": "vertical",
+        "cells": [
+          { "row": 2, "col": 3, "type": "number", "value": null },
+          { "row": 3, "col": 3, "type": "operator", "value": "-" },
+          { "row": 4, "col": 3, "type": "number", "value": null },
+          { "row": 5, "col": 3, "type": "operator", "value": "÷" },
+          { "row": 6, "col": 3, "type": "number", "value": null },
+          { "row": 7, "col": 3, "type": "equals" },
+          { "row": 8, "col": 3, "type": "result", "value": 2 }
+        ],
+        "result": 2
+      },
+      {
+        "id": "v2",
+        "direction": "vertical",
+        "cells": [
+          { "row": 4, "col": 7, "type": "number", "value": null },
+          { "row": 5, "col": 7, "type": "operator", "value": "×" },
+          { "row": 6, "col": 7, "type": "number", "value": 3 },
+          { "row": 7, "col": 7, "type": "equals" },
+          { "row": 8, "col": 7, "type": "result", "value": 24 }
+        ],
+        "result": 24
+      }
+    ],
+    "numberPool": [8, 7, 8, 7, 4],
+    "givenCells": [],
+    "solution": {
+      "2,3": 8,
+      "4,3": 7,
+      "4,7": 8,
+      "6,1": 7,
+      "6,3": 4
+    },
+    "metadata": {
+      "stage": 2,
+      "author": "manual",
+      "title": "Master Challenge",
+      "description": "The ultimate test with five intersections"
+    }
+  }
+]

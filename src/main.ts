@@ -3,6 +3,7 @@ import './styles/grid.css';
 import './styles/pool.css';
 import './styles/header.css';
 import './styles/start-screen.css';
+import './styles/history.css';
 import { GameController } from './GameController';
 
 // Apply saved preferences

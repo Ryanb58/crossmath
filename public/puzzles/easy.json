@@ -1,0 +1,113 @@
+[
+  {
+    "id": "easy-001",
+    "difficulty": "easy",
+    "width": 5,
+    "height": 5,
+    "equations": [
+      {
+        "id": "h1",
+        "direction": "horizontal",
+        "cells": [
+          { "row": 0, "col": 0, "type": "number", "value": 2 },
+          { "row": 0, "col": 1, "type": "operator", "value": "+" },
+          { "row": 0, "col": 2, "type": "number", "value": null },
+          { "row": 0, "col": 3, "type": "equals" },
+          { "row": 0, "col": 4, "type": "result", "value": 6 }
+        ],
+        "result": 6
+      },
+      {
+        "id": "v1",
+        "direction": "vertical",
+        "cells": [
+          { "row": 0, "col": 2, "type": "number", "value": null },
+          { "row": 1, "col": 2, "type": "operator", "value": "+" },
+          { "row": 2, "col": 2, "type": "number", "value": 3 },
+          { "row": 3, "col": 2, "type": "equals" },
+          { "row": 4, "col": 2, "type": "result", "value": 7 }
+        ],
+        "result": 7
+      }
+    ],
+    "numberPool": [4],
+    "givenCells": [],
+    "solution": {
+      "0,2": 4
+    },
+    "metadata": {
+      "stage": 1,
+      "author": "manual",
+      "title": "First Steps",
+      "description": "A simple cross with one intersection"
+    }
+  },
+  {
+    "id": "easy-002",
+    "difficulty": "easy",
+    "width": 5,
+    "height": 5,
+    "equations": [
+      {
+        "id": "h1",
+        "direction": "horizontal",
+        "cells": [
+          { "row": 0, "col": 0, "type": "number", "value": 5 },
+          { "row": 0, "col": 1, "type": "operator", "value": "+" },
+          { "row": 0, "col": 2, "type": "number", "value": null },
+          { "row": 0, "col": 3, "type": "equals" },
+          { "row": 0, "col": 4, "type": "result", "value": 8 }
+        ],
+        "result": 8
+      },
+      {
+        "id": "h2",
+        "direction": "horizontal",
+        "cells": [
+          { "row": 2, "col": 0, "type": "number", "value": null },
+          { "row": 2, "col": 1, "type": "operator", "value": "+" },
+          { "row": 2, "col": 2, "type": "number", "value": 4 },
+          { "row": 2, "col": 3, "type": "equals" },
+          { "row": 2, "col": 4, "type": "result", "value": 6 }
+        ],
+        "result": 6
+      },
+      {
+        "id": "v1",
+        "direction": "vertical",
+        "cells": [
+          { "row": 0, "col": 2, "type": "number", "value": null },
+          { "row": 1, "col": 2, "type": "operator", "value": "+" },
+          { "row": 2, "col": 2, "type": "number", "value": 4 },
+          { "row": 3, "col": 2, "type": "equals" },
+          { "row": 4, "col": 2, "type": "result", "value": 7 }
+        ],
+        "result": 7
+      },
+      {
+        "id": "v2",
+        "direction": "vertical",
+        "cells": [
+          { "row": 0, "col": 0, "type": "number", "value": 5 },
+          { "row": 1, "col": 0, "type": "operator", "value": "-" },
+          { "row": 2, "col": 0, "type": "number", "value": null },
+          { "row": 3, "col": 0, "type": "equals" },
+          { "row": 4, "col": 0, "type": "result", "value": 3 }
+        ],
+        "result": 3
+      }
+    ],
+    "numberPool": [3, 2],
+    "givenCells": [],
+    "solution": {
+      "0,2": 3,
+      "2,0": 2
+    },
+    "metadata": {
+      "stage": 2,
+      "author": "manual",
+      "title": "Double Cross",
+      "description": "Two intersecting equations"
+    }
+  }
+]

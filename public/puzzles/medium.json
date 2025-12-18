@@ -1,0 +1,130 @@
+[
+  {
+    "id": "medium-001",
+    "difficulty": "medium",
+    "width": 7,
+    "height": 5,
+    "equations": [
+      {
+        "id": "h1",
+        "direction": "horizontal",
+        "cells": [
+          { "row": 2, "col": 0, "type": "number", "value": 3 },
+          { "row": 2, "col": 1, "type": "operator", "value": "+" },
+          { "row": 2, "col": 2, "type": "number", "value": null },
+          { "row": 2, "col": 3, "type": "operator", "value": "+" },
+          { "row": 2, "col": 4, "type": "number", "value": 2 },
+          { "row": 2, "col": 5, "type": "equals" },
+          { "row": 2, "col": 6, "type": "result", "value": 9 }
+        ],
+        "result": 9
+      },
+      {
+        "id": "v1",
+        "direction": "vertical",
+        "cells": [
+          { "row": 0, "col": 2, "type": "number", "value": null },
+          { "row": 1, "col": 2, "type": "operator", "value": "+" },
+          { "row": 2, "col": 2, "type": "number", "value": null },
+          { "row": 3, "col": 2, "type": "equals" },
+          { "row": 4, "col": 2, "type": "result", "value": 10 }
+        ],
+        "result": 10
+      }
+    ],
+    "numberPool": [4, 6],
+    "givenCells": [],
+    "solution": {
+      "2,2": 4,
+      "0,2": 6
+    },
+    "metadata": {
+      "stage": 1,
+      "author": "manual",
+      "title": "Plus Sign",
+      "description": "Center intersection with shared cell"
+    }
+  },
+  {
+    "id": "medium-002",
+    "difficulty": "medium",
+    "width": 9,
+    "height": 5,
+    "equations": [
+      {
+        "id": "h1",
+        "direction": "horizontal",
+        "cells": [
+          { "row": 0, "col": 0, "type": "number", "value": null },
+          { "row": 0, "col": 1, "type": "operator", "value": "-" },
+          { "row": 0, "col": 2, "type": "number", "value": 3 },
+          { "row": 0, "col": 3, "type": "equals" },
+          { "row": 0, "col": 4, "type": "result", "value": 5 }
+        ],
+        "result": 5
+      },
+      {
+        "id": "h2",
+        "direction": "horizontal",
+        "cells": [
+          { "row": 0, "col": 5, "type": "number", "value": null },
+          { "row": 0, "col": 6, "type": "operator", "value": "+" },
+          { "row": 0, "col": 7, "type": "number", "value": 4 },
+          { "row": 0, "col": 8, "type": "equals" },
+          { "row": 0, "col": 9, "type": "result", "value": 9 }
+        ],
+        "result": 9
+      },
+      {
+        "id": "v1",
+        "direction": "vertical",
+        "cells": [
+          { "row": 0, "col": 0, "type": "number", "value": null },
+          { "row": 1, "col": 0, "type": "operator", "value": "×" },
+          { "row": 2, "col": 0, "type": "number", "value": null },
+          { "row": 3, "col": 0, "type": "equals" },
+          { "row": 4, "col": 0, "type": "result", "value": 16 }
+        ],
+        "result": 16
+      },
+      {
+        "id": "v2",
+        "direction": "vertical",
+        "cells": [
+          { "row": 0, "col": 5, "type": "number", "value": null },
+          { "row": 1, "col": 5, "type": "operator", "value": "×" },
+          { "row": 2, "col": 5, "type": "number", "value": null },
+          { "row": 3, "col": 5, "type": "equals" },
+          { "row": 4, "col": 5, "type": "result", "value": 15 }
+        ],
+        "result": 15
+      },
+      {
+        "id": "h3",
+        "direction": "horizontal",
+        "cells": [
+          { "row": 2, "col": 0, "type": "number", "value": null },
+          { "row": 2, "col": 1, "type": "operator", "value": "+" },
+          { "row": 2, "col": 2, "type": "number", "value": 0 },
+          { "row": 2, "col": 3, "type": "equals" },
+          { "row": 2, "col": 4, "type": "result", "value": 2 }
+        ],
+        "result": 2
+      }
+    ],
+    "numberPool": [8, 5, 2, 3],
+    "givenCells": [],
+    "solution": {
+      "0,0": 8,
+      "0,5": 5,
+      "2,0": 2,
+      "2,5": 3
+    },
+    "metadata": {
+      "stage": 2,
+      "author": "manual",
+      "title": "Grid Challenge",
+      "description": "Four intersections with multiplication"
+    }
+  }
+]
